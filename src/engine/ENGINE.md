@@ -1,6 +1,6 @@
-# Ricks Clips Maker adaptation (2026-12-10): Rick's Clips only — the Roblox
-# videos, chars/roblox.tsx and kits/suburb were removed; kits/downtown and
-# kits/grocery are reference-only (see kits/KITS_README.md); the only video
+# tab-counter — engine notes
+# See kits/KITS_README.md; the only video folder is _template, world-free.
+# The rest of this file is the original ENGINE.md, kept for reference.
 # folder is _template, world-free. The rest of this file is Version 6's
 # original ENGINE.md, kept for reference.
 # ENGINE v1 (2026-11-20) — built from video 2 (04 parking meter) v9

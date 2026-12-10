@@ -1,7 +1,5 @@
-# Ricks Clips Maker adaptation (2026-12-10) — READ THIS FIRST
-This kit is Version 6 animated-shorts-kit v3, adapted for Ricks Clips Maker:
-Rick's Clips ONLY (the Roblox videos, `chars/roblox.tsx`, the suburb kit
-and the Roblox voice trick were removed), worlds are built FRESH per video
+# tab-counter — READ THIS FIRST
+This is a tab-counter project. Worlds are built FRESH per video
 (the engine `kits/` folders are reference-only, see
 `src/engine/kits/KITS_README.md`), and the only video folder is
 `_template` (world-free; build your world in its `set.tsx`).
@@ -44,7 +42,7 @@ Then run the gates and render. Full workflow: the skill's `SKILL.md`.
 ## Engine map (src/engine/) — read ENGINE.md
 | path | what |
 |---|---|
-| chars/charparts.ts, rig.tsx (+ chars_full/) | Ricks Clips characters, 2-bone IK rig, faces (Full light swaps in chars_full); 16 expressions + talking mouth shapes |
+| chars/charparts.ts, rig.tsx (+ chars_full/) | tab characters, 2-bone IK rig, faces (Full light swaps in chars_full); 16 expressions + talking mouth shapes |
 | kits/downtown/*, kits/grocery/* | REFERENCE ONLY — engine-internal types/helpers; do NOT use as a video's world (see KITS_README.md) |
 | look/look.ts, premium.ts, ink.ts, draw.ts | all light + colour (Lite/Full), textures |
 | render/Video.tsx | the composition: lights, post chain, captions |
