@@ -13,7 +13,15 @@ export {TOTAL, shotAt};
 // world's pieces; the world is a function of story time, not a fixed set.
 // A real video replaces these with its own turning points (lights up,
 // planks nailed, before/after the blast) — keep it to 2 states + lights.
-export const WORLD_EVENTS: WorldEvent[] = [{name: 'door', at: 2.5, dur: 0.6}];
+export const WORLD_EVENTS: WorldEvent[] = [
+  {name: 'door', at: 2.5, dur: 0.6},
+  // The template's small demo blast at the far tower (1.8 s): far from
+  // the hero and the camera, so it never covers a face — a blast close
+  // to the camera fills the frame with puffs and fireball (verified
+  // 2026-12-11, then moved back here). The Flash + camera shake come
+  // from this event via shakeFromWorldEvents() in takes.ts.
+  {name: 'blast', at: 1.8, dur: 0.5},
+];
 // Stage keeps the engine's upstream shape (camera.ts reads st.cars,
 // st.meters and st.carts) — but a fresh video leaves those lists EMPTY
 // unless the story itself builds that prop fresh in its own files.

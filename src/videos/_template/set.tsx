@@ -25,6 +25,7 @@ import {GrassTufts, Pebbles, Twigs, Lumps, Footprints, SteppingStones, PathRibbo
 import {paintToon} from '../../engine/world/paint';
 import {Barrel, Crate, Shelf, Fence, Tree, Wall, LitWindow, Lantern, FarElement} from '../../engine/world/props';
 import {worldStateAt as worldState, swingAngle, flicker} from '../../engine/world/state';
+import {Rain, FlourCloud, Blast} from '../../engine/fx';
 import type {V3} from '../../engine/core/clock';
 
 export const AUDIO: {voice: string | null; bed: string | null} = {voice: null, bed: null};
@@ -84,7 +85,7 @@ export const WORLD_PLACEMENTS: WorldPlacement[] = [
 const GREENS = ['#4a8a3f', '#5a9a44', '#3f7d38', '#6aa84f', '#527f35'];
 const ROCK_COLS = ['#8a8578', '#7a7268', '#9a8f7a', '#6b655c'];
 
-export const SetBefore: React.FC<P> = ({f}) => {
+export const SetBefore: React.FC<P> = ({f, cam}) => {
   const t = f / 30;
   // ---- 7. World state over story time (Mill lanternState / door / planks) ----
   // The door opens when the 'wave' shot starts (2.5 s); the lantern starts
@@ -137,6 +138,18 @@ export const SetBefore: React.FC<P> = ({f}) => {
     </group>
     {/* lantern by the door, swinging after 2.5 s */}
     <Lantern p={[2.3, 3.0, 2.35]} chain={0.5} swing={swing} lit={lit} />
+
+    {/* ---- 8. Effects (Mill fx — see references/effects.md) ----
+        Template demo only, one of each kind, all small: light rain over
+        the yard, a dust puff in the yard when the door opens (2.5 s),
+        and a small blast at the far tower (1.8 s, WORLD_EVENTS 'blast'
+        — its Flash and the camera shake share that timestamp). The
+        blast is deliberately FAR from the hero/camera: a blast close
+        to the camera fills the frame (verified, then moved). A real
+        video picks ONLY the effects its story needs. */}
+    <Rain t={t} cam={cam} count={1200} amount={0.12} />
+    <FlourCloud t={t} origin={[0.8, 0.6, 5.0]} size={0.7} throwAt={2.5} seed={21} count={1500} />
+    <Blast t={t} origin={[14, terrainH(14, -16) + 2, -16]} boom={1.8} scale={0.6} />
 
     {/* shelf against the wall, crammed like Mill round 120 */}
     <Shelf p={[-4.3, 0.36, 2.55]} ry={-Math.PI / 2} />
