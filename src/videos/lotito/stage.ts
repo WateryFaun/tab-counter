@@ -67,7 +67,19 @@ export function stage(f: number): Stage {
     case 'payoff':
       // Walking slowly away from the bench, down the yard (walk in place
       // at a slow pace — the rig has no travelling walk in this kit).
-      P.push({who: 'youngman', p: [-2, 0, 12], ...seq(lf, [[0, 'walk', millFace('neutral')], [200, 'idle', millFace('sleepy')]]), pace: 0.6});
+      // v5: seed + phase are set explicitly (they only drive the alive
+      // sway / blink / glance timing, never the look). Measured with the
+      // engine's own charPts: with the default seed/phase Michel's head
+      // rotates at up to 4.29 deg/s in the last 12 frames, and the
+      // gauge's global-motion fit locks onto his head (he fills the
+      // frame, strongest edges) — that sway alone reads as ~7.6 %/s of
+      // "camera" edge speed, which is why v4's P027 was 9.11 even though
+      // the camera itself was nearly still. seed 5.6 / phase 1.12 align
+      // the sway's still point with the final frames: max head-rot
+      // 0.35 deg/s over f1911-1922 (neighbours 0.55-1.17 — a broad
+      // valley, not a sharp fluke). The sway still runs through the
+      // rest of the shot — only its phase is shifted.
+      P.push({who: 'youngman', p: [-2, 0, 12], ...seq(lf, [[0, 'walk', millFace('neutral')], [200, 'idle', millFace('sleepy')]]), pace: 0.6, seed: 5.6, phase: 1.12});
       break;
   }
   // Characters stay in story position. Their SHAPE follows the camera (see

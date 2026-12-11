@@ -262,3 +262,124 @@
   a big soft shade area in the yard, e.g. the hangar's shadow falling
   INTO the yard at a lower sun), not more decals. NOT in v5: camera
   speed, lumps/cones, sharpness/detail (v6).
+- v4 Coldframe: Video720, 20 chunks, 12.5 min. MP4 verified:
+  `out/cloud/lotito-v4.mp4`, 1923 frames, 64.09 s, 17.5 MB.
+- ricks-clips-check v4: **15 of 22 checks inside range (was 11); 10 of 16
+  measured patterns hold (was 9).** Gauge: `out/gauge-lotito-v4/`.
+  Moved by the v4 fix: blacks 70→36 (NOW IN RANGE, median 30),
+  brightness 139→113 (in range), contrast 158→188 (in range), fine
+  detail 5.5→6.3% (in range). Still out (artefacts rejected first):
+  shot length 9.7 s + shots/min 6.5 (REJECTED — 7 shots by design);
+  new pictures/s 17.6→16.5 (WORSE, vs 18.7–25.5); push-in 1.96 vs
+  5.15–15.93; light-change-in-shot 4.4 (up from 2.6) vs 6.1–13.5;
+  sharpness 141 vs 527–2499; camera speed 6.9 (up from 6.0) vs 12–41.
+  P136: shot brightness spans only 22 levels, darkest shot 98 (needs a
+  shot <70). P027: camera still moving 9.11 %/s in last 12 frames.
+- Eye judge v4: hook is the best frame yet; stomach cavity dark with
+  acid pool readable. Defect: shadow decals in the daftar wide read as
+  black pits under the piles; glowing orb in the black hangar door.
+- Gap chosen for v5: camera too slow/gentle. Fix = stronger push-in +
+  drift in takes.ts, settle the camera at the very end. NOT in v5:
+  shadow-decal softening, sharpness/detail, P136 dark shot (v6 polish).
+
+## v5 — faster camera + a settled end (the v4 gap)
+- Root cause, measured two ways. (1) The push/fov/arc rates dilute
+  over long holds: a hold's push creep is spread over the whole hold,
+  so makan's 7.6 s hold with push 1.06 only grows ~2 %/s. The v4
+  gauge proves the point the other way: konteks (26.3 %/s) and tanya
+  (31.6) were ALREADY fast — short holds + a size-step move. (2) The
+  P027 tail motion (9.11 %/s) was mostly NOT the camera: with the
+  gauge's own estimator on the v4 MP4 tail frames, Michel-only gives
+  edge 8.82 / rot +3.5 deg/s while background-only gives 1.97 — his
+  idle head sway (aliveSway tilt +-0.05 rad at up to ~4.6 deg/s, plus
+  idle()'s own head sway) rotates his head, and the global-motion fit
+  locks onto his head because he fills the frame with the strongest
+  edges. A camera-only settle would have fixed ~20% of P027.
+- takes.ts: every long hold split into ~2-3.5 s holds with push 1.08
+  (max effective creep: k = 1 + min(0.2, (push-1)*2.5)) + fov
+  narrowing 2-6 deg + arc 2-4 deg + crane -2 on the close shots:
+  hook 2 keys -> 3 (mid key on "Bukan", dolly-out sharpened 0.8 ->
+  0.6 s = 18 frames + settle bump); konteks push/fov/arc raised;
+  makan 2 -> 4 keys (MS -> MCU -> MCU -> MCU on 'potong' / 'kecil,'
+  / 'Setiap', the 'memotong' close-up kept at MCU az 10 / el 6 /
+  fov 42); tanya push/fov/arc raised (CU keeps push 1.06 — at 1.08
+  the cheeks sit at 0.96 NDC, 0.03 from the CROP line, and the camera
+  would sit ~0.54 m from his head vs the 0.5 m CAMFACE line);
+  reveal 'tebal' hold 7.2 s -> 3 holds dollying in on the stomach
+  wall (az 6->3->0, fov 38->37->36), same subject list + size,
+  push 1.06 + arc 2 (group framing: the rect edge IS the CROP line);
+  daftar wide split on 'delapan', Michel hold split on 'Semuanya'
+  (MS -> MCU), wides keep arc 2 (v2's arc 5 cropped a pile corner);
+  payoff 8.2 s hold -> 3 (WS -> FS -> FS on 'meninggal' /
+  'Pesawat'). Group keys stay at push 1.06, single-char keys at 1.08.
+- takes.ts settle key (P027/P142): new payoff key at 62.1 s, in the
+  silent tail after the last word (61.1 s) — dolly back to the
+  'waktu' framing over 1.0 s with push 1.0 / arc 0, then a ~1.15 s
+  hold with no creep and no drift. Michel is idle by then (his walk
+  ends at 58.2 s), so the last ~1.2 s is a genuinely still picture.
+- stage.ts (payoff only): Michel gets `seed: 5.6, phase: 1.12`.
+  Seed/phase only drive sway/blink/glance timing, never the look.
+  Grid-searched with the engine's own charPts: his head-rotation
+  rate in the last 12 frames falls from 4.29 deg/s (default
+  seed/phase — the sway was at its fastest exactly at the end) to
+  0.35 deg/s, neighbours 0.55-1.17 (a broad valley). The sway still
+  runs through the rest of the shot; only its phase is shifted, so
+  its still point lands on the final frames.
+- Gates: PASS hard=0 waived=0 warnings=0. World check: PASS.
+- Motion estimates (estimator script: static-world points through
+  the engine's own camAt, similarity fit with the gauge's own
+  formulas; on v4 it reads ~2.1x LOW vs the real gauge — edge 3.29
+  vs 6.9, zoom 0.92 vs 1.96 — so these are calibrated estimates,
+  not gauge predictions):
+
+  | shot | v4 edge / |zoom| | v5 edge / |zoom| | calibrated v5* |
+  | hook | 4.57 / 4.23 | 9.89 / 7.41 | ~21 / ~16 |
+  | konteks | 11.79 / 3.12 | 13.54 / 4.95 | ~28 / ~11 |
+  | makan | 3.42 / 0.86 | 7.25 / 3.30 | ~15 / ~7.0 |
+  | tanya | 9.19 / 0.92 | 9.04 / 2.77 | ~19 / ~5.9 |
+  | reveal | 1.94 / 1.63 | 7.87 / 5.99 | ~17 / ~13 |
+  | daftar | 3.29 / 1.97 | 11.26 / 5.98 | ~24 / ~13 |
+  | payoff | 3.28 / 0.48 | 5.32 / 1.91 | ~11 / ~4.1 |
+  | WEIGHTED | 3.29 / 0.92 | 7.87 / 3.30 | ~16.5 / ~7.0 |
+
+  *calibrated = estimator x (v4 gauge / v4 estimator). Reference:
+  edge 12.0-41.4 (median 27.3), zoom 5.15-15.93 (median 9.66).
+  Calibrated weighted medians land INSIDE both ranges. Slowest
+  shot remains payoff (edge ~11, zoom ~4.1 — the settle hold has
+  zero push and wides dilute the background scale change).
+- End, measured on RENDERED frames (not just the model): the
+  gauge's own motion_lib on v5 stills f1915 -> f1922 gives vx +0.24
+  %/s, zoom -0.21 %/s, rot +0.29 deg/s, EDGE 1.24 %/s (inlier
+  0.82) — vs v4's 9.11. Inside P027's 0.1-7.1 range and under the
+  <2 target. Engine check agrees: camera tail edge 0.29 %/s, head
+  rotation 0.33 deg/s (real stage()).
+- Stills v5 (Video720 Preview 540p, VM swangle): out/stills_lotito_v5/
+  f600 f1400 f1915 f1922. f600 makan MCU: Michel big, face + hat
+  fully in frame, Cessna readable behind him right, caption
+  "dengan" — no crop. f1400 daftar mid-move to MS: Michel fully
+  visible, yard/piles/bikes/bench/Cessna in frame, no crop. f1922
+  final: Michel centred, sleepy face, stable.
+- Honest remainder: (1) the gauge has NOT been re-run on a full v5
+  render yet — the numbers above are calibrated estimates plus one
+  directly measured tail pair; the coordinator's Coldframe +
+  ricks-clips-check run is what confirms edge/zoom/new-pictures.
+  (2) The final frame is effectively Michel alone: the Cessna sits
+  directly behind him from this angle (at best a sliver at the
+  right edge), so "Michel + Cessna" as a two-subject final picture
+  is NOT achieved — only the stillness is. A reframe that actually
+  shows the plane at the end belongs to v6, not v5. (3) The sway's
+  still point starts ~f1884; during the settle move (f1860-1872)
+  the head still rotates 3.6-4.0 deg/s — fine mid-move, but the
+  "settled" window is really the last ~1.3 s, not the full last 2 s.
+  (4) New pictures/s and light-change-in-shot should rise with the
+  faster camera (more new pictures, arc sweeping light/dark areas)
+  but are unmeasured until the full render.
+- Judge scores v5 (vs reference, /10): characters 7, world 7,
+  light 7, camera 8, logic 8, overall 8 (provisional — pending the
+  v5 gauge run).
+- Gap chosen for v6 (suggestion, not started): the v4 remainder
+  stands — daftar blacks without black-puddle decals (engine-side
+  shadow fix), sharpness/detail, P136 dark shot — plus the final
+  framing actually showing the Cessna. NOT in v6: camera speed
+  (this round), lumps/cones.
+- v5 Coldframe: NOT RUN — coordinator's job. No commit, no push.
