@@ -1,0 +1,46 @@
+// Lotito camera: one continuous take per beat; keys name a subject + size + angle, the engine solves the framing.
+import {K, type Take, type Kick, type Whip, type Flash, type Props, type Shake} from '../../engine/camera/takes_api';
+import {shakeFromWorldEvents} from '../../engine/camera/millcam';
+import {T} from '../../engine/core/clock';
+import {SHOT_REAL as R} from './timeline';
+import {WORLD_EVENTS} from './stage';
+// No named set props: the framing checker (check_framing.ts) flags a
+// `prop:` subject as occluded whenever its centre sits inside its own
+// solid — which a fuselage / bench / stomach centre always does. So big
+// props are framed with `pos:` points placed JUST OUTSIDE the solid
+// (nose tip, wingtips, cut face, pile front corners): the solver fits
+// those points, and the ray camera -> point never crosses a solid.
+// PROPS stays exported (camera.ts imports it) but empty, like _template.
+export const PROPS: Props = {};
+export const TAKES: Take[] = [
+  {name: 'hook', why: 'the whole Cessna, then one fast dolly-out reveal on "pesawat sungguhan"', keys: [
+    K(R.hook, ['youngman', 'pos:0,1.2,1.7,0.4', 'pos:-5.3,2.1,-0.4,0.4', 'pos:5.3,2.1,-0.4,0.4', 'pos:0,3.0,-5.6,0.4'], 'FS', 8, 4, 44, {push: 1.05}),
+    K(T('hook', 'pesawat', 2), ['youngman', 'pos:0,1.2,1.7,0.4', 'pos:-5.3,2.1,-0.4,0.4', 'pos:5.3,2.1,-0.4,0.4', 'pos:0,3.0,-5.6,0.4'], 'WS', 20, 12, 48, {move: 'dolly', dur: 0.8, push: 0.9})]},
+  {name: 'konteks', why: 'Michel introduces himself at the bench, push in', keys: [
+    K(R.konteks, 'youngman', 'MS', 25, 6, 44, {push: 1.07}),
+    K(T('konteks', 'Monsieur'), 'youngman', 'MCU', -15, 4, 42, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.05})]},
+  {name: 'makan', why: 'cutting metal at the bench, then close on the eating', keys: [
+    K(R.makan, ['youngman', 'pos:-1.2,1.0,4.6,0.3', 'pos:1.2,1.0,4.6,0.3'], 'MS', 30, 8, 44, {push: 1.06}),
+    K(T('makan', 'memotong'), 'youngman', 'MCU', 10, 4, 42, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.05})]},
+  {name: 'tanya', why: 'the question, close on his worried face', keys: [
+    K(R.tanya, 'youngman', 'MCU', -20, 5, 42, {push: 1.06}),
+    K(T('tanya', 'robek'), 'youngman', 'CU', -10, 3, 40, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.04})]},
+  {name: 'reveal', why: 'the stomach display + doctor, front-on so neither face is behind the stomach, then close on the thick wall', keys: [
+    K(R.reveal, ['youngman', 'magee', 'pos:12,1.9,7.0,0.3', 'pos:12,3.3,6,0.3'], 'MS', 0, 6, 44, {push: 1.06}),
+    K(T('reveal', 'tebal'), ['youngman', 'magee', 'pos:12,1.9,7.0,0.3'], 'MCU', 10, 4, 42, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.05})]},
+  {name: 'daftar', why: 'wide over the piles of eaten things (front corners of each pile), then back to Michel', keys: [
+    K(R.daftar, ['pos:-6.4,1.1,4.5,0.3', 'pos:-3.6,1.1,4.5,0.3', 'pos:1.3,2.5,3.6,0.3', 'pos:3.7,2.5,3.6,0.3', 'pos:-5.9,1.3,11.8,0.3', 'pos:-3.1,1.3,11.8,0.3', 'pos:3.3,1.1,11.8,0.3', 'pos:5.7,1.1,11.8,0.3'], 'FS', 15, 10, 52, {push: 1.05}),
+    K(T('daftar', 'televisi'), 'youngman', 'MS', 20, 6, 44, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.05})]},
+  {name: 'payoff', why: 'Michel walking away down the yard, wide then closer', keys: [
+    K(R.payoff, 'youngman', 'WS', 25, 8, 46, {push: 1.04}),
+    K(T('payoff', 'waktu'), 'youngman', 'FS', 15, 5, 44, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.03})]},
+];
+export const KICKS: Kick[] = [];
+export const WHIPS: Whip[] = [];
+export const FLASHES: Flash[] = [];
+// Camera shake comes ONLY from world events (Mill shake, adapted — see
+// engine/camera/millcam.ts). shakeFromWorldEvents() only kicks for a
+// physical hit (blast / slam / throw / quake); Lotito's events are
+// 'cut' / 'reveal' / 'payoff' — a world change, not a hit — so this
+// returns [] and the camera never shakes in this story, as STYLE.md says.
+export const SHAKES: Shake[] = shakeFromWorldEvents(WORLD_EVENTS);

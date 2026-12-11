@@ -1,0 +1,416 @@
+// Lotito set — French workshop / hangar yard, 1978-80. Fresh Medium world,
+// Mill patterns (see references/world-building.md): one terrainH() for
+// ground + placements, seeded scatter with keepClear, painted materials,
+// a physical hangar wall with holes, a distant second element, and a
+// world state driven by story time (WORLD_EVENTS in stage.ts).
+//
+// DO NOT import any engine/kits/* world here. The downtown / grocery /
+// suburb kits in the engine are REFERENCE ONLY; a new video's world is
+// built FRESH in this file, per story, at Medium quality.
+//
+// Every solid in this world is listed in solids.ts (derived from the same
+// numbers, via engine/world/props helpers), or the gates will not see it.
+import React, {useMemo} from 'react';
+import * as THREE from 'three';
+import type {Tod} from '../../engine/look/look';
+import {lookToon} from '../../engine/look/look';
+import type {Stage} from './stage';
+import {WORLD_EVENTS} from './stage';
+import {makeTerrainHeight, makeGroundGeometry, scatter, makePathX, type Placement} from '../../engine/world/ground';
+import {GrassTufts, Pebbles, Twigs, Lumps, Footprints, SteppingStones, PathRibbon} from '../../engine/world/clutter';
+import {paintToon} from '../../engine/world/paint';
+import {Barrel, Crate, Shelf, Fence, Tree, Wall, LitWindow, Lantern, FarElement} from '../../engine/world/props';
+import {worldStateAt as worldState, flicker, clamp01} from '../../engine/world/state';
+import {FlourCloud, Motes} from '../../engine/fx';
+import type {V3} from '../../engine/core/clock';
+
+export const AUDIO: {voice: string | null; bed: string | null} = {voice: null, bed: null};
+// Required by engine/render/Video.tsx. No shared world data: return an empty
+// object; story-specific data lives in this file, not in a reused kit.
+export const useSetData = () => ({} as any);
+type P = {d: any; f: number; st: Stage; cam: THREE.Vector3; vel: (THREE.Vector3 | null)[]; tod: Tod};
+
+// ---- shared unit geometries (scaled per mesh, like engine/world/props) ----
+const GEO = {
+  box: new THREE.BoxGeometry(1, 1, 1),
+  cyl: new THREE.CylinderGeometry(1, 1, 1, 12),
+  sph: new THREE.SphereGeometry(1, 16, 12),
+  cone: new THREE.ConeGeometry(1, 1, 10),
+  wheel: new THREE.TorusGeometry(0.33, 0.03, 8, 20),
+  ring: new THREE.TorusGeometry(0.55, 0.13, 10, 24),
+  disc: new THREE.CircleGeometry(0.55, 24),
+};
+// Cached toon materials (one per colour — lookToon() builds a new one).
+const _toon = new Map<string, THREE.Material>();
+const toon = (c: string): THREE.Material => {
+  let m = _toon.get(c);
+  if (!m) { m = lookToon({color: c}); _toon.set(c, m); }
+  return m;
+};
+const _paint = new Map<string, THREE.Material>();
+const paint = (kind: 'stone' | 'wood' | 'plaster' | 'burlap' | 'ground' | 'snow' | 'brick', base: string, seed: number): THREE.Material => {
+  const k = `${kind}:${base}:${seed}`;
+  let m = _paint.get(k);
+  if (!m) { m = paintToon(kind, {base, seed}); _paint.set(k, m); }
+  return m;
+};
+// Small helpers: a box / cylinder / sphere / cone from the unit geometries.
+const Bx: React.FC<{p: V3; s: V3; c: string; ry?: number; rx?: number; rz?: number}> =
+  ({p, s, c, ry = 0, rx = 0, rz = 0}) => (
+    <mesh geometry={GEO.box} material={toon(c)} position={p} rotation={[rx, ry, rz]} scale={s} castShadow receiveShadow />
+  );
+const Cy: React.FC<{p: V3; s: V3; c: string; ry?: number; rx?: number; rz?: number}> =
+  ({p, s, c, ry = 0, rx = 0, rz = 0}) => (
+    <mesh geometry={GEO.cyl} material={toon(c)} position={p} rotation={[rx, ry, rz]} scale={s} castShadow receiveShadow />
+  );
+const Sp: React.FC<{p: V3; s: V3; c: string}> =
+  ({p, s, c}) => (
+    <mesh geometry={GEO.sph} material={toon(c)} position={p} scale={s} castShadow receiveShadow />
+  );
+
+// ---- 1. ONE height function for ground + every placement (Mill groundAt) ----
+// Concrete yard, flattened where the actors / props stand, so feet and
+// walls sit on flat ground — nothing floats.
+export const terrainH = makeTerrainHeight({
+  ripple: 0.04,
+  bumps: [[-10, -10, 5, 0.4], [10, -12, 5, 0.4], [-12, 14, 5, 0.35], [12, 14, 5, 0.35]],
+  flatten: [[0, -2, 6], [0, 5.5, 4.5], [12, 6, 3.5], [0, -8, 11], [-5, 3, 2.5], [2.5, 3, 2.5], [-4.5, 10.5, 2.5], [4.5, 10.5, 2.5], [-2, 12, 2]],
+  hills: {from: 26, to: 38, height: 4},
+});
+
+// The trodden path: hangar door (z=-8) → bench → yard (z=16). One curve,
+// used for the ground tint AND for keepClear, like Mill's pathX.
+const pathX = makePathX(-8, 1.0, 0.14, 0.03, 0.2);
+const pathDist = (x: number, z: number) => Math.abs(x - pathX(z));
+
+// ---- 2. Seeded scatter with keepClear (Mill round 97) ----
+// Seed 2026 = the video's seed (one seed per video; sub-seeds per layer).
+const keepClear: [number, number, number][] = [
+  [0, 7.5, 1.4], [0, -2, 5.5], [0, 4, 1.8], [12, 6, 2.2],
+  [-5, 3, 2.2], [2.5, 3, 2.2], [-4.5, 10.5, 2.2], [4.5, 10.5, 2.2],
+  [-2, 12, 1.2], [0, -8, 10.5],
+];
+const grassP = scatter({seed: 2026, count: 60, area: [-12, 12, -6, 16], height: terrainH, keepClear, ok: (x, z) => Math.abs(x) > 8 || z > 12 || z < -5});
+const pebbleP = scatter({seed: 97, count: 40, area: [-12, 12, -6, 16], height: terrainH, keepClear, ok: (x, z) => pathDist(x, z) > 0.5});
+const twigP = scatter({seed: 98, count: 20, area: [-12, 12, -6, 16], height: terrainH, keepClear});
+const lumpP = scatter({seed: 99, count: 14, area: [-12, 12, -6, 16], height: terrainH, keepClear, ok: (x, z) => pathDist(x, z) > 0.8});
+
+// Metal offcuts scattered on the floor by the bench (seeded, on the ground).
+const FLOOR_BITS: [number, number, number][] = [
+  [-1.6, 5.4, 0.3], [-0.9, 5.9, 1.1], [-0.2, 5.3, 0.7], [0.6, 6.1, 0.2],
+  [1.4, 5.5, 1.4], [1.8, 6.4, 0.9], [-1.2, 6.5, 0.1], [0.2, 6.6, 1.2],
+];
+// Cut bits on the bench top (appear as the sheet is cut, 'cut' event).
+const BENCH_BITS: [number, number][] = [[0.35, 0.1], [0.55, -0.15], [0.7, 0.15], [0.25, -0.2], [0.85, 0.0]];
+
+// Props, placed by hand (story pieces, not scatter) — each sits on terrainH.
+const PROPS = {
+  barrel: {p: [-4.5, terrainH(-4.5, 6.5), 6.5] as V3, color: '#a03a30'},
+  crate: {p: [4.5, terrainH(4.5, 6.8), 6.8] as V3, color: '#2f6f9a'},
+  crate2: {p: [4.45, terrainH(4.45, 6.75), 6.75] as V3, color: '#8a5e3c'},
+  trees: [
+    {p: [-11, terrainH(-11, -4), -4] as V3, s: 1.1},
+    {p: [11, terrainH(11, -5), -5] as V3, s: 1.3},
+    {p: [-11, terrainH(-11, 12), 12] as V3, s: 0.9},
+  ],
+};
+
+// Everything the world-check reads: clutter + props, all with y from terrainH.
+export type WorldPlacement = {label: string; x: number; z: number; y: number; kind: 'clutter' | 'prop'};
+export const WORLD_PLACEMENTS: WorldPlacement[] = [
+  ...grassP.map((p, i) => ({label: `grass ${i}`, x: p.x, z: p.z, y: p.y, kind: 'clutter' as const})),
+  ...pebbleP.map((p, i) => ({label: `pebble ${i}`, x: p.x, z: p.z, y: p.y, kind: 'clutter' as const})),
+  ...twigP.map((p, i) => ({label: `twig ${i}`, x: p.x, z: p.z, y: p.y, kind: 'clutter' as const})),
+  ...lumpP.map((p, i) => ({label: `lump ${i}`, x: p.x, z: p.z, y: p.y, kind: 'clutter' as const})),
+  ...FLOOR_BITS.map((b, i) => ({label: `metal bit ${i}`, x: b[0], z: b[1], y: terrainH(b[0], b[1]), kind: 'prop' as const})),
+  {label: 'barrel', x: PROPS.barrel.p[0], z: PROPS.barrel.p[2], y: PROPS.barrel.p[1], kind: 'prop'},
+  {label: 'crate', x: PROPS.crate.p[0], z: PROPS.crate.p[2], y: PROPS.crate.p[1], kind: 'prop'},
+  {label: 'cessna', x: 0, z: -2, y: terrainH(0, -2), kind: 'prop'},
+  {label: 'workbench', x: 0, z: 4, y: terrainH(0, 4), kind: 'prop'},
+  {label: 'stomach display', x: 12, z: 6, y: terrainH(12, 6), kind: 'prop'},
+  {label: 'bicycle pile', x: -5, z: 3, y: terrainH(-5, 3), kind: 'prop'},
+  {label: 'chandelier frame', x: 2.5, z: 3, y: terrainH(2.5, 3), kind: 'prop'},
+  {label: 'tv pile', x: -4.5, z: 10.5, y: terrainH(-4.5, 10.5), kind: 'prop'},
+  {label: 'cart pile', x: 4.5, z: 10.5, y: terrainH(4.5, 10.5), kind: 'prop'},
+  ...PROPS.trees.map((t, i) => ({label: `tree ${i}`, x: t.p[0], z: t.p[2], y: t.p[1], kind: 'prop' as const})),
+];
+
+const CONCRETE = ['#9a938a', '#8f8880', '#a39b92', '#948d84', '#9d968d'];
+const GREENS = ['#4a8a3f', '#5a9a44', '#3f7d38', '#6aa84f', '#527f35'];
+const ROCK_COLS = ['#8a8578', '#7a7268', '#9a8f7a', '#6b655c'];
+// The cut face of the stomach points at the yard (+z, where the reveal
+// camera sits) so it reads from a front-on shot, not just from one side.
+const CUT_N: [number, number, number] = [0, 0, 1];
+const CUT_RY = Math.atan2(CUT_N[0], CUT_N[2]);
+
+// ---- hero prop: Cessna 150 (the most detailed thing in frame) ----
+// Built from primitives + toon paint, NOT one box: fuselage + nose +
+// tail cone, high wing with red tips, tail fin + stabiliser, 4 windows,
+// propeller, 3 wheels with struts. Nose points +z (at the camera at hook).
+const Cessna: React.FC = () => (
+  <group position={[0, terrainH(0, -2), -2]}>
+    {/* fuselage + nose + tail */}
+    <mesh geometry={GEO.cyl} material={toon('#f4f2ec')} position={[0, 1.15, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.55, 5.2, 0.55]} castShadow receiveShadow />
+    <mesh geometry={GEO.cone} material={toon('#f4f2ec')} position={[0, 1.15, 2.9]} rotation={[Math.PI / 2, 0, 0]} scale={[0.5, 0.8, 0.5]} castShadow />
+    <mesh geometry={GEO.cone} material={toon('#f4f2ec')} position={[0, 1.2, -2.9]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.5, 0.9, 0.5]} castShadow />
+    {/* red cheatline band */}
+    <mesh geometry={GEO.cyl} material={toon('#c03a2a')} position={[0, 1.15, 1.6]} rotation={[Math.PI / 2, 0, 0]} scale={[0.56, 0.6, 0.56]} castShadow />
+    {/* high wing + red tips */}
+    <Bx p={[0, 1.85, -0.4]} s={[9.5, 0.12, 1.4]} c="#f4f2ec" />
+    <Bx p={[-4.55, 1.85, -0.4]} s={[0.5, 0.13, 1.42]} c="#c03a2a" />
+    <Bx p={[4.55, 1.85, -0.4]} s={[0.5, 0.13, 1.42]} c="#c03a2a" />
+    {/* tail fin + stabiliser */}
+    <Bx p={[0, 2.0, -2.9]} s={[0.12, 1.15, 1.0]} c="#c03a2a" />
+    <Bx p={[0, 1.55, -2.9]} s={[2.4, 0.08, 0.75]} c="#f4f2ec" />
+    {/* 4 side windows + windshield */}
+    {[-0.55, 0.55].map((x) => [0.9, -0.2].map((z) => (
+      <Bx key={`${x},${z}`} p={[x, 1.35, z]} s={[0.04, 0.45, 0.55]} c="#2f4a5a" />
+    )))}
+    <Bx p={[0, 1.42, 1.55]} s={[0.9, 0.5, 0.05]} c="#2f4a5a" rx={-0.35} />
+    {/* propeller: hub + two crossed blades */}
+    <Sp p={[0, 1.15, 3.35]} s={[0.12, 0.12, 0.12]} c="#2a2628" />
+    <Bx p={[0, 1.15, 3.42]} s={[0.14, 1.6, 0.05]} c="#2a2628" />
+    <Bx p={[0, 1.15, 3.42]} s={[0.14, 1.6, 0.05]} c="#2a2628" rz={Math.PI / 2} />
+    {/* wheels + struts */}
+    {[-0.7, 0.7].map((x) => (
+      <group key={x}>
+        <mesh geometry={GEO.cyl} material={toon('#1e1c1e')} position={[x, 0.32, -0.6]} rotation={[0, 0, Math.PI / 2]} scale={[0.32, 0.12, 0.32]} castShadow />
+        <Bx p={[x * 0.85, 0.7, -0.6]} s={[0.06, 0.6, 0.06]} c="#9aa0a8" rz={x > 0 ? 0.3 : -0.3} />
+      </group>
+    ))}
+    <mesh geometry={GEO.cyl} material={toon('#1e1c1e')} position={[0, 0.28, 1.6]} rotation={[0, 0, Math.PI / 2]} scale={[0.24, 0.1, 0.24]} castShadow />
+    <Bx p={[0, 0.6, 1.6]} s={[0.06, 0.55, 0.06]} c="#9aa0a8" />
+  </group>
+);
+
+// ---- piles of eaten things (2-4 of each kind, never the full 18/15/7/6) ----
+const Bike: React.FC<{p: V3; ry: number; c: string}> = ({p, ry, c}) => (
+  <group position={p} rotation={[0, ry, 0]}>
+    {[-0.55, 0.55].map((x) => (
+      <mesh key={x} geometry={GEO.wheel} material={toon('#1e1c1e')} position={[x, 0.33, 0]} castShadow />
+    ))}
+    <Bx p={[0, 0.62, 0]} s={[0.9, 0.04, 0.04]} c={c} />
+    <Bx p={[0.25, 0.45, 0]} s={[0.04, 0.75, 0.04]} c={c} rz={0.5} />
+    <Bx p={[-0.35, 0.5, 0]} s={[0.5, 0.03, 0.03]} c={c} rz={-0.6} />
+    <Bx p={[-0.15, 0.68, 0]} s={[0.22, 0.04, 0.08]} c="#2a2628" />
+    <Bx p={[0.55, 0.68, 0]} s={[0.04, 0.04, 0.4]} c="#9aa0a8" />
+  </group>
+);
+const Cart: React.FC<{p: V3; ry: number}> = ({p, ry}) => (
+  <group position={p} rotation={[0, ry, 0]}>
+    <Bx p={[0, 0.55, 0]} s={[0.8, 0.05, 0.5]} c="#9aa0a8" />
+    <Bx p={[0, 0.75, 0.24]} s={[0.8, 0.4, 0.03]} c="#b8bcc2" />
+    <Bx p={[0, 0.75, -0.24]} s={[0.8, 0.4, 0.03]} c="#b8bcc2" />
+    <Bx p={[0.39, 0.75, 0]} s={[0.03, 0.4, 0.5]} c="#b8bcc2" />
+    <Bx p={[-0.39, 0.75, 0]} s={[0.03, 0.4, 0.5]} c="#b8bcc2" />
+    <Cy p={[-0.48, 0.95, 0]} s={[0.03, 0.5, 0.03]} c="#2a2628" rz={Math.PI / 2} />
+    {[-0.3, 0.3].map((z) => [-0.35, 0.35].map((x) => (
+      <Cy key={`${x},${z}`} p={[x, 0.08, z]} s={[0.07, 0.05, 0.07]} c="#1e1c1e" />
+    )))}
+  </group>
+);
+const Tv: React.FC<{p: V3; ry: number}> = ({p, ry}) => (
+  <group position={p} rotation={[0, ry, 0]}>
+    <Bx p={[0, 0.33, 0]} s={[0.9, 0.65, 0.5]} c="#3a3230" />
+    <Bx p={[0, 0.38, 0.26]} s={[0.6, 0.45, 0.02]} c="#9ab8c8" />
+    <Cy p={[0.32, 0.3, 0.26]} s={[0.04, 0.04, 0.04]} c="#d8b040" rx={Math.PI / 2} />
+    <Cy p={[0.32, 0.18, 0.26]} s={[0.04, 0.04, 0.04]} c="#d8b040" rx={Math.PI / 2} />
+    <Cy p={[-0.2, 0.85, 0]} s={[0.015, 0.6, 0.015]} c="#9aa0a8" rz={0.5} />
+    <Cy p={[0.2, 0.85, 0]} s={[0.015, 0.6, 0.015]} c="#9aa0a8" rz={-0.5} />
+  </group>
+);
+const Chandelier: React.FC<{p: V3}> = ({p}) => (
+  <group position={p}>
+    <Cy p={[0, 0.25, 0]} s={[0.02, 0.5, 0.02]} c="#2a2628" />
+    <Cy p={[0, -0.05, 0]} s={[0.05, 0.5, 0.05]} c="#c9a24a" />
+    {[0, 2.1, 4.2].map((a) => (
+      <group key={a} rotation={[0, a, 0]}>
+        <Bx p={[0.28, -0.05, 0]} s={[0.5, 0.04, 0.04]} c="#c9a24a" />
+        <Cy p={[0.5, 0.12, 0]} s={[0.04, 0.22, 0.04]} c="#f4ead6" />
+        <Sp p={[0.5, 0.26, 0]} s={[0.03, 0.05, 0.03]} c="#ffb35e" />
+      </group>
+    ))}
+  </group>
+);
+
+export const SetBefore: React.FC<P> = ({f, cam}) => {
+  const t = f / 30;
+  // ---- 7. World state over story time (Mill lanternState / door / planks) ----
+  const ws = worldState(t, WORLD_EVENTS);
+  const cutK = ws.k.cut ?? 0, revealK = ws.k.reveal ?? 0, payoffK = ws.k.payoff ?? 0;
+  // Metal bits inside the stomach dissolve across the reveal (31-40 s).
+  const dissolve = clamp01((t - 31) / 9);
+  const lampLit = flicker(t, 3) * revealK;
+
+  const ground = useMemo(() => makeGroundGeometry({
+    w: 40, d: 36, cx: 0, cz: 4, height: terrainH,
+    colors: {
+      base: CONCRETE,
+      dark: '#6b655c',
+      path: {color: '#8a6a42', at: pathDist, width: 0.85},
+    },
+  }), []);
+  const mats = useMemo(() => ({
+    ground: lookToon({vertexColors: true}),
+    sky: new THREE.MeshBasicMaterial({color: '#7fb2e8', side: THREE.BackSide, fog: false}),
+    cloud: new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: 0.92, fog: false}),
+    benchTop: paint('wood', '#7a5a38', 46),
+    glass: new THREE.MeshBasicMaterial({color: '#b8d8e8', transparent: true, opacity: 0.55}),
+  }), []);
+  const gy = (x: number, z: number) => terrainH(x, z);
+
+  return (<>
+    {/* sky: gradient cylinder + big clouds (Mill: sky is never a flat colour) */}
+    <mesh geometry={new THREE.CylinderGeometry(120, 120, 80, 32, 1, true)} material={mats.sky} position={[0, 30, 0]} />
+    {[
+      {x: -18, y: 20, z: -30, s: 9}, {x: 2, y: 24, z: -36, s: 12}, {x: 16, y: 19, z: -28, s: 8},
+    ].map((c, i) => (
+      <group key={'cl' + i} position={[c.x, c.y, c.z]}>
+        <mesh geometry={new THREE.SphereGeometry(1, 16, 12)} material={mats.cloud} scale={[c.s, c.s * 0.32, c.s * 0.5]} />
+        <mesh geometry={new THREE.SphereGeometry(1, 16, 12)} material={mats.cloud} position={[c.s * 0.55, c.s * 0.08, 0]} scale={[c.s * 0.6, c.s * 0.26, c.s * 0.4]} />
+      </group>
+    ))}
+
+    {/* ---- 6. Distant second element: far French rooftops + a mountain ---- */}
+    <FarElement p={[-15, gy(-15, -18), -18]} kind="building" h={6} />
+    <FarElement p={[15, gy(15, -18), -18]} kind="building" h={7} />
+    <FarElement p={[-20, gy(-20, -20), -20]} kind="mountain" h={9} color="#5a7a9a" />
+
+    {/* ---- 4. Physical hangar wall with holes (Mill): big door + 2 windows ---- */}
+    <Wall p={[0, 0, -8]} w={20} h={5} t={0.4}
+      holes={[[1.5, 3.0, 3.5, 4.2], [16.5, 3.0, 18.5, 4.2], [8, 0, 12, 4.2]]}
+      kind="brick" />
+    {/* lit windows: drawn interiors (Mill round 86), not flat yellow panes */}
+    <LitWindow p={[-7.5, 3.6, -7.76]} k={0} />
+    <LitWindow p={[7.5, 3.6, -7.76]} k={1} />
+    {/* hangar door panel: shut until the payoff, then slides open onto a warm glow */}
+    <mesh geometry={GEO.box} material={paint('wood', '#5a4a38', 47)} position={[-4.0 * payoffK, 2.1, -7.7]} scale={[4, 4.2, 0.12]} castShadow />
+    <mesh position={[0, 2.1, -8.6]}>
+      <planeGeometry args={[4, 4.2]} />
+      <meshBasicMaterial color="#ffb35e" transparent opacity={0.15 + 0.6 * payoffK} />
+    </mesh>
+    {/* shelf against the hangar wall, crammed like Mill round 120 */}
+    <Shelf p={[-6, gy(-6, -7.4), -7.4]} ry={0} />
+
+    {/* ---- hero prop: the whole Cessna 150 ---- */}
+    <Cessna />
+
+    {/* ---- workbench (z=4): board + legs + shelf + vice + tools + oil + water ---- */}
+    <group position={[0, gy(0, 4), 4]}>
+      <mesh geometry={GEO.box} material={mats.benchTop} position={[0, 0.92, 0]} scale={[2.2, 0.12, 0.9]} castShadow receiveShadow />
+      {[-0.95, 0.95].map((x) => [-0.35, 0.35].map((z) => (
+        <Bx key={`${x},${z}`} p={[x, 0.45, z]} s={[0.1, 0.9, 0.1]} c="#5a3d2a" />
+      )))}
+      <Bx p={[0, 0.3, 0]} s={[2.0, 0.06, 0.7]} c="#6a4a30" />
+      {/* vice */}
+      <Bx p={[-0.8, 1.05, 0]} s={[0.25, 0.18, 0.2]} c="#2a2628" />
+      <Cy p={[-0.8, 1.12, 0]} s={[0.02, 0.4, 0.02]} c="#9aa0a8" rz={Math.PI / 2} />
+      {/* hammer + wrench + saw */}
+      <Cy p={[0.5, 1.0, 0.1]} s={[0.03, 0.35, 0.03]} c="#8a5e3c" rz={1.2} />
+      <Bx p={[0.62, 1.08, 0.1]} s={[0.16, 0.08, 0.08]} c="#4a4a58" />
+      <Bx p={[0.7, 1.0, -0.15]} s={[0.05, 0.3, 0.02]} c="#9aa0a8" rz={0.4} />
+      <Bx p={[-0.4, 1.0, 0.2]} s={[0.4, 0.1, 0.02]} c="#b8bcc2" />
+      {/* mineral-oil bottle (amber) + glass of water */}
+      <Cy p={[0.95, 1.13, 0.15]} s={[0.09, 0.3, 0.09]} c="#c98a2a" />
+      <Cy p={[0.95, 1.3, 0.15]} s={[0.04, 0.1, 0.04]} c="#8a5e2a" />
+      <mesh geometry={GEO.cyl} material={mats.glass} position={[-0.95, 1.06, -0.2]} scale={[0.07, 0.16, 0.07]} />
+      <Cy p={[-0.95, 1.03, -0.2]} s={[0.06, 0.08, 0.06]} c="#7fb2d8" />
+      {/* metal sheet: shrinks as it is cut ('cut' event) */}
+      <mesh geometry={GEO.box} material={toon('#9aa0a8')} position={[0.1, 1.0, 0]} scale={[0.5 * (1 - 0.6 * cutK), 0.02, 0.35]} castShadow />
+      {/* cut bits: appear as the sheet is cut */}
+      {BENCH_BITS.map(([bx, bz], i) => (
+        <mesh key={i} geometry={GEO.box} material={toon('#7a7e84')} position={[bx, 1.0, bz]} scale={[0.09 * (0.15 + 0.85 * cutK), 0.03, 0.07 * (0.15 + 0.85 * cutK)]} castShadow />
+      ))}
+    </group>
+    {/* metal offcuts on the floor by the bench */}
+    {FLOOR_BITS.map(([bx, bz, br], i) => (
+      <mesh key={i} geometry={GEO.box} material={toon('#8a8e94')} position={[bx, gy(bx, bz) + 0.015, bz]} rotation={[0, br, 0]} scale={[0.16, 0.03, 0.11]} castShadow />
+    ))}
+
+    {/* ---- stomach cross-section display (x=12, z=6) ---- */}
+    <group position={[12, gy(12, 6), 6]}>
+      {/* stand */}
+      {[-0.6, 0.6].map((x) => [-0.5, 0.5].map((z) => (
+        <Bx key={`${x},${z}`} p={[x, 0.55, z]} s={[0.12, 1.1, 0.12]} c="#5a3d2a" />
+      )))}
+      <Bx p={[0, 1.05, 0]} s={[1.6, 0.1, 1.2]} c="#6a4a30" />
+      {/* gantry + lamp (lights up at 'reveal') */}
+      <Bx p={[-1.1, 1.7, 0]} s={[0.12, 3.4, 0.12]} c="#4a4a58" />
+      <Bx p={[1.1, 1.7, 0]} s={[0.12, 3.4, 0.12]} c="#4a4a58" />
+      <Bx p={[0, 3.4, 0]} s={[2.4, 0.12, 0.12]} c="#4a4a58" />
+      {/* stomach: big pink belly */}
+      <Sp p={[0, 2.0, 0]} s={[1.3, 0.9, 0.75]} c="#e8a0a0" />
+      {/* cut face: dark opening + thick-wall ring, facing the reveal camera */}
+      <group position={[CUT_N[0] * 0.9, 2.0, CUT_N[2] * 0.9]} rotation={[0, CUT_RY, 0]}>
+        <mesh geometry={GEO.disc} material={toon('#7a2020')} position={[0, 0, 0.01]} />
+        <mesh geometry={GEO.ring} material={toon('#f2c8c8')} position={[0, 0, 0.02]} />
+        {/* metal bits inside, dissolving across the reveal */}
+        {[[-0.2, 0.1], [0.15, -0.12], [0.05, 0.22]].map(([ox, oy], i) => (
+          <mesh key={i} geometry={GEO.box} material={toon('#9aa0a8')} position={[ox, oy, 0.06]} scale={[0.14 * (1 - 0.6 * dissolve), 0.1 * (1 - 0.6 * dissolve), 0.08]} />
+        ))}
+      </group>
+    </group>
+    <Lantern p={[12, 3.4, 6]} chain={0.5} lit={lampLit} />
+    {/* doctor's chart beside the display */}
+    <group position={[14.3, gy(14.3, 4.6), 4.6]}>
+      <Bx p={[0, 0.5, -0.35]} s={[0.08, 1.0, 0.08]} c="#5a3d2a" />
+      <Bx p={[0, 0.5, 0.35]} s={[0.08, 1.0, 0.08]} c="#5a3d2a" />
+      <Bx p={[0, 1.35, 0]} s={[0.06, 1.2, 0.95]} c="#f4f0e2" />
+      <Bx p={[-0.045, 1.82, 0]} s={[0.02, 0.1, 0.8]} c="#2f6f9a" />
+      <Bx p={[-0.045, 1.55, 0]} s={[0.02, 0.08, 0.5]} c="#c03a2a" />
+      <Bx p={[-0.045, 1.35, 0]} s={[0.02, 0.08, 0.65]} c="#2f7f86" />
+      <Bx p={[-0.045, 1.15, 0]} s={[0.02, 0.08, 0.4]} c="#c03a2a" />
+    </group>
+
+    {/* ---- piles of eaten things (front row: bikes + chandeliers, back
+        row: TVs + carts — the tall chandelier frame sits in FRONT, so
+        no camera ray to a back pile ever crosses it) ---- */}
+    <Bike p={[-5, gy(-5, 2.8), 2.8]} ry={0.4} c="#c03a2a" />
+    <Bike p={[-4.2, gy(-4.2, 3.9), 3.9]} ry={-0.3} c="#2f7f86" />
+    <Bike p={[-5.8, gy(-5.8, 4.2), 4.2]} ry={1.2} c="#2f6f9a" />
+    <Tv p={[-4.5, gy(-4.5, 10.3), 10.3]} ry={0.3} />
+    <Tv p={[-3.5, gy(-3.5, 11.2), 11.2]} ry={-0.4} />
+    <Tv p={[-5.5, gy(-5.5, 11.3), 11.3]} ry={1.0} />
+    <Cart p={[4.5, gy(4.5, 10.3), 10.3]} ry={0.2} />
+    <Cart p={[5.3, gy(5.3, 11.3), 11.3]} ry={-0.5} />
+    <Cart p={[3.7, gy(3.7, 11.4), 11.4]} ry={0.9} />
+    {/* chandeliers hanging from a frame (front row, beside the bench —
+        kept clear of the hook camera's line to the right wingtip) */}
+    <group position={[2.5, gy(2.5, 3), 3]}>
+      <Bx p={[-1.0, 1.2, 0]} s={[0.12, 2.4, 0.12]} c="#5a3d2a" />
+      <Bx p={[1.0, 1.2, 0]} s={[0.12, 2.4, 0.12]} c="#5a3d2a" />
+      <Bx p={[0, 2.4, 0]} s={[2.2, 0.1, 0.1]} c="#5a3d2a" />
+      <Chandelier p={[-0.5, 2.1, 0]} />
+      <Chandelier p={[0.5, 2.1, 0]} />
+    </group>
+
+    {/* ---- 8. Effects: dust when cutting, motes in the hangar air ----
+        Only what the story needs: FlourCloud puffs at the bench during
+        the makan shot, Motes drifting through the yard. NO Rain / Blast /
+        Flames — none of those happen in this story. All pure functions
+        of story time, seeded. */}
+    <FlourCloud t={t} origin={[0.2, 1.1, 4.2]} size={0.5} throwAt={13} seed={31} count={900} />
+    <FlourCloud t={t} origin={[0.2, 1.1, 4.2]} size={0.5} throwAt={20} seed={32} count={900} />
+    <Motes t={t} count={1000} seed={11} min={[-10, 0.3, -6]} max={[14, 5, 13]} focus={[12, 2.2, 6]} focusI={1.0} />
+
+    {/* ---- ground + path + clutter (Mill round 97) ---- */}
+    <mesh geometry={ground} material={mats.ground} receiveShadow />
+    <PathRibbon fromZ={-8} toZ={16} pathX={pathX} height={terrainH} />
+    <GrassTufts p={grassP as Placement[]} colors={GREENS} />
+    <Pebbles p={pebbleP as Placement[]} colors={ROCK_COLS} />
+    <Twigs p={twigP as Placement[]} colors={['#5e4a40', '#6b5a48']} />
+    <Lumps p={lumpP as Placement[]} colors={['#eef3fb', '#dfe8f2']} />
+    <Footprints from={[0, -7]} to={[0.5, 3.5]} height={terrainH} />
+    <SteppingStones points={[[0.4, -4], [0.9, -1], [0.3, 2]]} height={terrainH} />
+
+    {/* ---- 5. Prop library, placed fresh for this story ---- */}
+    <Barrel p={PROPS.barrel.p} color={PROPS.barrel.color} ry={0.4} />
+    <Crate p={PROPS.crate.p} color={PROPS.crate.color} ry={0.2} />
+    <Crate p={[PROPS.crate2.p[0], PROPS.crate2.p[1] + 0.6, PROPS.crate2.p[2]]} s={0.5} color={PROPS.crate2.color} ry={-0.2} />
+    <Fence p={[-12, gy(-12, 8), 8]} len={8} ry={Math.PI / 2} />
+    {PROPS.trees.map((tr, i) => (
+      <Tree key={i} p={tr.p} s={tr.s} snow={false} />
+    ))}
+  </>);
+};
+export const SetAfter: React.FC<P> = () => null;
