@@ -46,10 +46,20 @@ export function stage(f: number): Stage {
       break;
     case 'reveal':
       // Beside the stomach display; the doctor tells the mechanism.
-      // Both men stand OUTSIDE the display's x-range (10.8..13.2) so a
+      // Both men stand OUTSIDE the display's x-range (10.75..13.25) so a
       // front-on camera sees each face past the stomach, not through it.
+      // v3r3 tried 10.5 / 13.5 to narrow the group — FAILED gates:
+      // Michel's face turns toward the stomach (+0.16 m look offset),
+      // so his face ray clipped the display solid (OCCL x245) and the
+      // bigger sy shift pushed both faces into the caption band (CAPT).
+      // The men stay at 10.2 / 13.8; the foreground is filled with
+      // dressing instead (see FG_* in set.tsx).
+      // v3: the doctor stands in SIDE profile facing the stomach
+      // (dir -1 = screen-left, toward it) and POINTS at the thick wall
+      // from "tebal" (lf 60) to the end of the shot — in front view his
+      // right-arm point would aim at the camera, not at the stomach.
       P.push({who: 'youngman', p: [10.2, 0, 6], ...seq(lf, [[0, 'present', millFace('neutral')], [140, 'point', millFace('determined')]]), gaze: [12, 1.4, 6] as V3, talk: true});
-      P.push({who: 'magee', p: [13.8, 0, 6], ...seq(lf, [[0, 'talk', millFace('neutral')], [150, 'present', millFace('smug')]]), gaze: [12, 1.4, 6] as V3, talk: true});
+      P.push({who: 'magee', p: [13.8, 0, 6], view: 'side', dir: -1, ...seq(lf, [[0, 'talk', millFace('neutral')], [60, 'point', millFace('determined')]]), gaze: [12, 1.4, 6] as V3, talk: true});
       break;
     case 'daftar':
       P.push({who: 'youngman', p: [0, 0, 7.5], ...seq(lf, [[0, 'talk', millFace('smug')], [160, 'present', millFace('smug')]]), gaze: 'cam', talk: true});

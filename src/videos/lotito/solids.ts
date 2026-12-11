@@ -43,11 +43,15 @@ export const SOLIDS: Box[] = [
   boxSolid(1.75, y(1.75, -4.31) + 1.5, -4.31, 0.87, 1.2, 0.70, 'cessna tail fin'),
   boxSolid(1.75, y(1.75, -4.31) + 1.5, -4.31, 2.36, 0.1, 2.05, 'cessna stabiliser'),
   boxSolid(1.5, y(1.5, 5.5), 5.5, 2.2, 1.0, 0.9, 'workbench'),
-  // stomach display (x=12, z=6): stand + stomach + gantry + doctor's chart
-  boxSolid(12, y(12, 6), 6, 1.6, 1.1, 1.2, 'stomach stand'),
-  boxSolid(12, y(12, 6) + 1.1, 6, 2.4, 1.8, 1.4, 'stomach display'),
+  // stomach display (x=12, z=6): stand + J-shape stomach + gantry + doctor's chart.
+  // v3: stand tabletop widened 1.6 -> 2.0 (comparison slice fits on it);
+  // stomach solid widened + raised to cover the J-shape (esophagus top
+  // y 3.35, pylorus x 13.25, body bottom y 0.95); chart solid widened
+  // 0.9 -> 0.95, height to the board top (1.95).
+  boxSolid(12, y(12, 6), 6, 2.0, 1.1, 1.2, 'stomach stand'),
+  boxSolid(12, y(12, 6) + 0.95, 6, 2.5, 2.45, 1.1, 'stomach display'),
   boxSolid(12, y(12, 6), 6, 2.4, 3.4, 0.3, 'display gantry'),
-  boxSolid(14.3, y(14.3, 4.6), 4.6, 0.9, 1.5, 0.3, 'doctor chart'),
+  boxSolid(14.3, y(14.3, 4.6), 4.6, 0.95, 1.95, 0.3, 'doctor chart'),
   // piles of eaten things (one box per pile — the bikes/carts/TVs inside
   // are too small to solid individually). Bikes front-left, TVs + carts
   // back row, chandelier frame far west (v2: no longer front-centre).

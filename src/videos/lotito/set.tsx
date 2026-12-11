@@ -97,6 +97,14 @@ const grassP = scatter({seed: 2026, count: 90, area: [-12, 12, -6, 24], height: 
 const pebbleP = scatter({seed: 97, count: 30, area: [-12, 12, -6, 24], height: terrainH, keepClear, ok: (x, z) => pathDist(x, z) > 0.5});
 const twigP = scatter({seed: 98, count: 20, area: [-12, 12, -6, 24], height: terrainH, keepClear});
 const lumpP = scatter({seed: 99, count: 14, area: [-12, 12, -6, 24], height: terrainH, keepClear, ok: (x, z) => pathDist(x, z) > 0.8});
+// v3: the reveal camera sits at z ~14 looking north, so the strip
+// x 9..15 / z 8..14 is the reveal's foreground — but the main scatter
+// area stops at x=12, so that strip was bare concrete (the v1/v2
+// "empty foreground", ~30% of the reveal frame). Seeded clutter in the
+// strip, same pattern as the rest; the nearest tufts fall below the
+// frame's bottom edge, the rest texture the lower band.
+const fgGrassP = scatter({seed: 201, count: 12, area: [9, 15, 8, 14], height: terrainH, keepClear});
+const fgPebbleP = scatter({seed: 202, count: 8, area: [9, 15, 8, 14], height: terrainH, keepClear});
 
 // Metal offcuts scattered on the floor by the bench (seeded, on the ground).
 // v2: bench moved to (1.5, 5.5), so the bits move with it (+1.5 in x).
@@ -109,10 +117,14 @@ const FLOOR_BITS: [number, number, number][] = [
 const OIL_STAINS: [number, number, number, number][] = [
   // x, z, rx, rz (flattened dark ellipses)
   [-1.5, 0.6, 0.55, 0.4], [0.8, -1.6, 0.45, 0.6], [2.1, 1.2, 0.35, 0.3], [2.3, 6.4, 0.5, 0.35],
+  // v3: two more in the reveal foreground strip (x 9..15, z 8..14)
+  [11.5, 9.5, 0.6, 0.45], [13.5, 11.5, 0.5, 0.4],
 ];
 const CRACKS: [number, number, number][] = [
   // x, z, rotation
   [-3, 8, 0.7], [2, 9, -0.4], [-1, 12, 1.2], [4, 2, 0.3], [-6, 6, -0.9],
+  // v3: one in the reveal foreground strip
+  [12, 10, 0.5],
 ];
 // Cut bits on the bench top (appear as the sheet is cut, 'cut' event).
 const BENCH_BITS: [number, number][] = [[0.35, 0.1], [0.55, -0.15], [0.7, 0.15], [0.25, -0.2], [0.85, 0.0]];
@@ -136,6 +148,8 @@ export const WORLD_PLACEMENTS: WorldPlacement[] = [
   ...pebbleP.map((p, i) => ({label: `pebble ${i}`, x: p.x, z: p.z, y: p.y, kind: 'clutter' as const})),
   ...twigP.map((p, i) => ({label: `twig ${i}`, x: p.x, z: p.z, y: p.y, kind: 'clutter' as const})),
   ...lumpP.map((p, i) => ({label: `lump ${i}`, x: p.x, z: p.z, y: p.y, kind: 'clutter' as const})),
+  ...fgGrassP.map((p, i) => ({label: `fg grass ${i}`, x: p.x, z: p.z, y: p.y, kind: 'clutter' as const})),
+  ...fgPebbleP.map((p, i) => ({label: `fg pebble ${i}`, x: p.x, z: p.z, y: p.y, kind: 'clutter' as const})),
   ...FLOOR_BITS.map((b, i) => ({label: `metal bit ${i}`, x: b[0], z: b[1], y: terrainH(b[0], b[1]), kind: 'prop' as const})),
   {label: 'barrel', x: PROPS.barrel.p[0], z: PROPS.barrel.p[2], y: PROPS.barrel.p[1], kind: 'prop'},
   {label: 'crate', x: PROPS.crate.p[0], z: PROPS.crate.p[2], y: PROPS.crate.p[1], kind: 'prop'},
@@ -158,8 +172,6 @@ const GREENS = ['#4a6332', '#55663a', '#3f5230', '#5d6b38', '#47582e'];
 const ROCK_COLS = ['#7a7268', '#6b655c', '#8a8578', '#5e584e'];
 // The cut face of the stomach points at the yard (+z, where the reveal
 // camera sits) so it reads from a front-on shot, not just from one side.
-const CUT_N: [number, number, number] = [0, 0, 1];
-const CUT_RY = Math.atan2(CUT_N[0], CUT_N[2]);
 
 // ---- hero prop: Cessna 150 (the most detailed thing in frame) ----
 // Built from primitives + toon paint, NOT one box: fuselage + nose +
@@ -260,6 +272,68 @@ const Chandelier: React.FC<{p: V3}> = ({p}) => (
     ))}
   </group>
 );
+
+// ---- stomach cross-section display (x=12, z=6) ----
+// v3: the v1/v2 stomach was one symmetric pink oval + a concentric red
+// disc — it read as a giant eyeball. Now a J-SHAPE: esophagus tube in
+// from the top-left, fundus bulge upper-left, body curving down, pylorus
+// out bottom-right; dull rose outside (#c98f84), NOT bright pink. The
+// cut face is a TILTED opening (long axis upper-left -> lower-right,
+// following the J curve) with a THICK pale wall rim, a dark cavity, a
+// yellow-green acid pool at the world-bottom of the cavity, and
+// fist-sized metal bits that sink + shrink across the reveal.
+const STOMACH_BITS: [number, number, number][] = [
+  // x, y, rz — in display-group coords, inside the cavity opening
+  [-0.18, 2.2, 0.2], [0.22, 1.95, -0.3], [0.02, 2.4, 0.5], [0.3, 1.72, 0.1],
+];
+const Stomach: React.FC<{dissolve: number}> = ({dissolve}) => (<>
+  {/* esophagus: tube in from the top, leaning slightly left */}
+  <Cy p={[-0.55, 3.0, 0]} s={[0.2, 0.62, 0.2]} c="#bd7f74" rz={0.12} />
+  {/* fundus: upper-left bulge */}
+  <Sp p={[-0.5, 2.5, 0]} s={[0.62, 0.62, 0.45]} c="#c98f84" />
+  {/* body: the main sac */}
+  <Sp p={[0.05, 1.95, 0]} s={[0.85, 0.8, 0.48]} c="#c98f84" />
+  {/* antrum: lower curve toward the pylorus */}
+  <Sp p={[0.6, 1.45, 0]} s={[0.55, 0.5, 0.42]} c="#c98f84" />
+  {/* pylorus: small exit tube, bottom-right, pointing down-right */}
+  <Cy p={[1.02, 1.22, 0]} s={[0.13, 0.5, 0.13]} c="#b87a70" rz={1.1} />
+  <Cy p={[0.88, 1.3, 0]} s={[0.17, 0.14, 0.17]} c="#a86a60" rz={1.1} />
+  {/* cut face: tilted opening on the front of the body (+z), long axis
+      upper-left -> lower-right so it is NOT a concentric circle.
+      v3r2: the cut group sits at z 0.52 — PROUD of the body sphere's
+      front surface (z 0.48 at the centre). At z 0.42 it was buried
+      inside the sphere and the "cavity" on screen was just the sphere's
+      own pale-pink skin, which is why v3r1 read as a donut. */}
+  <group position={[0, 2.0, 0.52]} rotation={[0, 0, 0.45]}>
+    {/* thick wall: pale rim, ~2x a normal wall (compare the thin slice
+        on the tabletop, left) — the rim is the lightest thing here so
+        the thickness reads even at a glance */}
+    <mesh geometry={GEO.ring} material={toon('#eec9b8')} position={[0, 0, 0]} scale={[0.8, 1.1, 0.5]} castShadow />
+    {/* cavity: dark, recessed behind the rim */}
+    <mesh geometry={GEO.disc} material={toon('#571812')} position={[0, 0, -0.03]} scale={[0.72, 1.02, 1]} />
+    {/* inner lining: darker red ring just inside the pale rim */}
+    <mesh geometry={GEO.ring} material={toon('#8a2a20')} position={[0, 0, -0.01]} scale={[0.62, 0.88, 0.3]} />
+  </group>
+  {/* acid pool: yellow-green, pooled at the WORLD-bottom of the cavity
+      (sibling of the tilted cut group, so it stays level). v3r2: z
+      0.44 -> 0.50, in front of the cavity disc (0.49) now that the cut
+      face sits proud of the body. */}
+  <mesh geometry={GEO.disc} material={toon('#b5bd3a')} position={[0.33, 1.74, 0.5]} scale={[0.5, 0.16, 1]} />
+  <mesh geometry={GEO.disc} material={toon('#ccd64a')} position={[0.33, 1.8, 0.51]} scale={[0.32, 0.05, 1]} />
+  {/* metal bits: fist-sized, metallic grey — they SINK + SHRINK as the
+      acid dissolves them across the reveal (31 -> 40 s). v3r2: darker
+      grey (#5c6066, was #8a9098 — that blew out to white) and z 0.55,
+      in front of the cavity disc. */}
+  {STOMACH_BITS.map(([bx, by, br], i) => (
+    <mesh key={i} geometry={GEO.box} material={toon('#5c6066')} position={[bx, by - 0.3 * dissolve, 0.55]} rotation={[0, 0, br]} scale={[0.26 * (1 - 0.55 * dissolve), 0.2 * (1 - 0.55 * dissolve), 0.1]} castShadow />
+  ))}
+  {/* normal-wall comparison slice: a small tube section on the tabletop,
+      cut face toward the camera — its wall is a THIN ring, half the
+      stomach rim's thickness, so "dua kali lebih tebal" is visible */}
+  <Cy p={[-0.95, 1.2, 0.35]} s={[0.13, 0.3, 0.13]} c="#c98f84" rx={Math.PI / 2} />
+  <mesh geometry={GEO.ring} material={toon('#eec9b8')} position={[-0.95, 1.2, 0.52]} scale={[0.24, 0.24, 0.3]} />
+  <mesh geometry={GEO.disc} material={toon('#571812')} position={[-0.95, 1.2, 0.505]} scale={[0.2, 0.2, 1]} />
+</>);
 
 export const SetBefore: React.FC<P> = ({f, cam}) => {
   const t = f / 30;
@@ -367,39 +441,32 @@ export const SetBefore: React.FC<P> = ({f, cam}) => {
       <mesh key={i} geometry={GEO.box} material={toon('#8a8e94')} position={[bx, gy(bx, bz) + 0.015, bz]} rotation={[0, br, 0]} scale={[0.16, 0.03, 0.11]} castShadow />
     ))}
 
-    {/* ---- stomach cross-section display (x=12, z=6) ---- */}
     <group position={[12, gy(12, 6), 6]}>
-      {/* stand */}
-      {[-0.6, 0.6].map((x) => [-0.5, 0.5].map((z) => (
+      {/* stand — tabletop widened (1.6 -> 2.0) so the comparison slice
+          fits on it, left of the stomach */}
+      {[-0.85, 0.85].map((x) => [-0.5, 0.5].map((z) => (
         <Bx key={`${x},${z}`} p={[x, 0.55, z]} s={[0.12, 1.1, 0.12]} c="#5a3d2a" />
       )))}
-      <Bx p={[0, 1.05, 0]} s={[1.6, 0.1, 1.2]} c="#6a4a30" />
+      <Bx p={[0, 1.05, 0]} s={[2.0, 0.1, 1.2]} c="#6a4a30" />
       {/* gantry + lamp (lights up at 'reveal') */}
       <Bx p={[-1.1, 1.7, 0]} s={[0.12, 3.4, 0.12]} c="#4a4a58" />
       <Bx p={[1.1, 1.7, 0]} s={[0.12, 3.4, 0.12]} c="#4a4a58" />
       <Bx p={[0, 3.4, 0]} s={[2.4, 0.12, 0.12]} c="#4a4a58" />
-      {/* stomach: big pink belly */}
-      <Sp p={[0, 2.0, 0]} s={[1.3, 0.9, 0.75]} c="#e8a0a0" />
-      {/* cut face: dark opening + thick-wall ring, facing the reveal camera */}
-      <group position={[CUT_N[0] * 0.9, 2.0, CUT_N[2] * 0.9]} rotation={[0, CUT_RY, 0]}>
-        <mesh geometry={GEO.disc} material={toon('#7a2020')} position={[0, 0, 0.01]} />
-        <mesh geometry={GEO.ring} material={toon('#f2c8c8')} position={[0, 0, 0.02]} />
-        {/* metal bits inside, dissolving across the reveal */}
-        {[[-0.2, 0.1], [0.15, -0.12], [0.05, 0.22]].map(([ox, oy], i) => (
-          <mesh key={i} geometry={GEO.box} material={toon('#9aa0a8')} position={[ox, oy, 0.06]} scale={[0.14 * (1 - 0.6 * dissolve), 0.1 * (1 - 0.6 * dissolve), 0.08]} />
-        ))}
-      </group>
+      {/* stomach: J-shape + cut face (see Stomach above) */}
+      <Stomach dissolve={dissolve} />
     </group>
     <Lantern p={[12, 3.4, 6]} chain={0.5} lit={lampLit} />
-    {/* doctor's chart beside the display */}
+    {/* doctor's chart beside the display — v3: board faces +z (the reveal
+        camera). v1/v2 it faced +/-x, so from the front-on reveal camera
+        it was only a thin white edge. */}
     <group position={[14.3, gy(14.3, 4.6), 4.6]}>
-      <Bx p={[0, 0.5, -0.35]} s={[0.08, 1.0, 0.08]} c="#5a3d2a" />
-      <Bx p={[0, 0.5, 0.35]} s={[0.08, 1.0, 0.08]} c="#5a3d2a" />
-      <Bx p={[0, 1.35, 0]} s={[0.06, 1.2, 0.95]} c="#f4f0e2" />
-      <Bx p={[-0.045, 1.82, 0]} s={[0.02, 0.1, 0.8]} c="#2f6f9a" />
-      <Bx p={[-0.045, 1.55, 0]} s={[0.02, 0.08, 0.5]} c="#c03a2a" />
-      <Bx p={[-0.045, 1.35, 0]} s={[0.02, 0.08, 0.65]} c="#2f7f86" />
-      <Bx p={[-0.045, 1.15, 0]} s={[0.02, 0.08, 0.4]} c="#c03a2a" />
+      <Bx p={[-0.35, 0.5, 0]} s={[0.08, 1.0, 0.08]} c="#5a3d2a" />
+      <Bx p={[0.35, 0.5, 0]} s={[0.08, 1.0, 0.08]} c="#5a3d2a" />
+      <Bx p={[0, 1.35, 0]} s={[0.95, 1.2, 0.06]} c="#f4f0e2" />
+      <Bx p={[0, 1.82, 0.045]} s={[0.8, 0.1, 0.02]} c="#2f6f9a" />
+      <Bx p={[0, 1.55, 0.045]} s={[0.5, 0.08, 0.02]} c="#c03a2a" />
+      <Bx p={[0, 1.35, 0.045]} s={[0.65, 0.08, 0.02]} c="#2f7f86" />
+      <Bx p={[0, 1.15, 0.045]} s={[0.4, 0.08, 0.02]} c="#c03a2a" />
     </group>
 
     {/* ---- piles of eaten things (bikes front-left, TVs + carts back row,
@@ -447,6 +514,9 @@ export const SetBefore: React.FC<P> = ({f, cam}) => {
     ))}
     <GrassTufts p={grassP as Placement[]} colors={GREENS} />
     <Pebbles p={pebbleP as Placement[]} colors={ROCK_COLS} />
+    {/* v3: foreground clutter for the reveal (see fgGrassP above) */}
+    <GrassTufts p={fgGrassP as Placement[]} colors={GREENS} />
+    <Pebbles p={fgPebbleP as Placement[]} colors={ROCK_COLS} />
     <Twigs p={twigP as Placement[]} colors={['#5e4a40', '#6b5a48']} />
     {/* v2: lumps DARKER than the ground (was mid-grey, same tone as the
         concrete) — a flattened sphere's sun-lit top blows out to near-white

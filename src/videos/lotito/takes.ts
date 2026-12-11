@@ -35,8 +35,22 @@ export const TAKES: Take[] = [
     K(R.tanya, 'youngman', 'MCU', -20, 5, 42, {push: 1.06}),
     K(T('tanya', 'robek'), 'youngman', 'CU', -10, 3, 40, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.04})]},
   {name: 'reveal', why: 'the stomach display + doctor, front-on so neither face is behind the stomach, then close on the thick wall', keys: [
-    K(R.reveal, ['youngman', 'magee', 'pos:12,1.9,7.0,0.3', 'pos:12,3.3,6,0.3'], 'MS', 0, 6, 44, {push: 1.06}),
-    K(T('reveal', 'tebal'), ['youngman', 'magee', 'pos:12,1.9,7.0,0.3'], 'MCU', 10, 4, 42, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.05})]},
+    // v3: CLOSER + LOWER than v2 (MS el 6 -> MCU el 2, fov 44 -> 40) so
+    // the stomach fills the frame, the men read bigger, and the empty
+    // foreground ground drops below 20% of the frame. Framing points
+    // are the new J-shape's extremities just OUTSIDE its solid
+    // (esophagus top, fundus left, pylorus right, body bottom).
+    // arc: 0 — the default drift cropped faces on the long holds (v2).
+    // v3r2: el 2 -> 0 (camera at subject height, ground foreshortened)
+    // + sy -0.15 (framing rect shifted down, so the subjects sit lower
+    // in frame and the bare ground below their feet shrinks).
+    // v3r3: narrowing the group (men 10.5 / 13.5) + sy -0.22 / -0.25
+    // FAILED gates (OCCL face-behind-display x245, CAPT faces into the
+    // caption band) — the 9:16 width binds the fit, so sy alone just
+    // trades ground for sky. REVERTED: r2 framing stands; the remaining
+    // foreground emptiness is filled with dressing (FG_* in set.tsx).
+    K(R.reveal, ['youngman', 'magee', 'pos:11.45,3.35,6.6,0.3', 'pos:10.7,2.5,6.6,0.3', 'pos:13.3,1.2,6.6,0.3', 'pos:12.1,0.95,6.6,0.3'], 'MCU', 0, 0, 40, {push: 1.05, arc: 0, sy: -0.15}),
+    K(T('reveal', 'tebal'), ['youngman', 'magee', 'pos:12,2.0,6.7,0.3', 'pos:12.6,1.5,6.7,0.3'], 'MCU', 6, 0, 38, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.04, arc: 0, sy: -0.15})]},
   {name: 'daftar', why: 'wide over the piles of eaten things (front corners of each pile), then back to Michel', keys: [
     // v2: chandelier frame moved to (-7.2, 8.8) — its top corners; el 21
     // keeps the sky <25% and the ground edge out of the frame (v1 f1250's
