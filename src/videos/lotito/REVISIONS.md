@@ -383,3 +383,114 @@
   framing actually showing the Cessna. NOT in v6: camera speed
   (this round), lumps/cones.
 - v5 Coldframe: NOT RUN — coordinator's job. No commit, no push.
+- v5 Coldframe: Video720, 20 chunks, 11.2 min. MP4 verified:
+  `out/cloud/lotito-v5.mp4`, 1923 frames, 64.09 s, 19.9 MB.
+- ricks-clips-check v5: **14 of 22 checks inside range (was 15); 11 of 16
+  measured patterns hold (was 10).** Gauge: `out/gauge-lotito-v5/`.
+  Camera fix WORKED: camera speed 6.9→14.7 (NOW IN RANGE, 12–41.4),
+  push-in 1.96→6.25 (NOW IN RANGE, 5.15–15.93), camera moving 100%.
+  Sharpness 141→310 (better, still out). Side effects: contrast
+  188→223 (NOW TOO HIGH, was in range at 188), highlights 225→246
+  (now too bright, was in range), saturation 0.33→0.30 (just below
+  range 0.31–0.57). Light-change-in-shot 4.4→2.1 (worse). New
+  pictures/s 16.5→17.1 (still out). P027 fixed (ending settled).
+  Still rejected artefacts: shot length 9.7 s, shots/min 6.5.
+- Eye judge v5: framing holds up through faster moves; final frame is
+  Michel-only close-up (Cessna not visible) — needs a two-subject
+  final in v6.
+- Gap chosen for v6 (FINAL round): polish — contrast/highlights back
+  into range (dim wing white + sky), soften shadow decals (pits →
+  shadows), reframe final to Michel + Cessna, darken reveal a touch
+  for P136. After v6 the loop stops (max version reached).
+
+## v6 — final polish (the v5 gap; MAX version, loop stops here)
+- Contrast/highlights (set.tsx): Cessna white #f4f2ec -> #d5cfbf
+  (fuselage, nose/tail cones, wing, stabiliser); sky #4a76ae ->
+  #3e6596, clouds #e9eef4 -> #d9dee4, far buildings #4a5878 ->
+  #42506c, mountain #3d5a78 -> #36536e. Michel untouched — his face
+  stays the brightest thing in frame. Honest limit: the wing top
+  STILL reads near-white to the eye — the toon sun clips the top ramp
+  step, so dimming the base colour only moved f30 p95 204.8 -> 202.4.
+  A real fix would need a much darker base (dirty grey) or an
+  engine-side sun change, both out of scope for final polish. The
+  still-level contrast/highlight recovery came mostly from the final
+  reframe (below), not from the wing.
+- Shadow decals (set.tsx, DARK.shadow/shadowSoft): inner opacity
+  0.75 -> 0.55 at 0.85x scale, outer 0.35 -> 0.28 at 1.6x scale — the
+  edge now falls off instead of cutting a black disc. Pile shadows in
+  the daftar wide now read as soft grey patches, not holes (darkest
+  decal blocks ~53-55 luma, not near-black). Tree shadows still stack
+  with the engine's real cast shadow, so they stay the darkest decal
+  in the frame, but no longer read as craters at a glance. Oil stains
+  untouched (one sed replacement briefly shrank them 0.85x — reverted).
+- Final framing (takes.ts settle key, 62.1 s — ONLY this key changed;
+  'waktu' key, timing, push 1.0, arc 0, ~2 s still hold untouched, so
+  the P027 still tail survives): subjects are now Michel + the
+  Cessna's near extremity points (nose, prop top, right wingtip),
+  size FS, az 15, el 5, fov 42, sx 0.15, sy -0.1. Five still rounds:
+  r1 WS + az 40 pulled ~77 m back (Michel a 40 px speck, ground
+  edge + void band across the bottom third); r2 FS all 5 plane points
+  (Michel ~85 px at the left edge); r3 dropped the far left wingtip
+  (~110 px, still edge); r4 dropped the tail-top point (vertical span
+  was binding); r5 sx 0.15 shifted the group right. Geometry lesson,
+  measured: Michel and the plane stand 14 m apart, so ANY framing
+  that fits both needs a ~25 m camera — Michel can never be bigger
+  than ~120 px tall in a true two-subject final without moving the
+  staging (forbidden in v6). Final: Michel ~120 px at left-third,
+  boater + yellow shirt + white face identifiable, face NOT cropped;
+  Cessna fully readable behind him (nose, prop, red cheatline, blue
+  windows, wing with red tips, red fin). Bottom ~35% is soft
+  out-of-focus foreground ground — a DOF foreground, not a void.
+- Reveal (set.tsx only): stomach body #c98f84 -> #b78a7b, rim
+  #eec9b8 -> #ddb8a2, chart board #f4f0e2 -> #ddd5bf. Mean 95.7 ->
+  92.9, p95 223.1 -> 215.1; stomach still reads (J-shape, dark cavity,
+  bits, acid pool; doctor points). P136 NOT reached — the sky + clouds
+  still fill the top third of the reveal frame, so a darkest shot <70
+  would need a genuinely darker reveal (night interior / camera el
+  change), not polish. The interior light rig is engine-level
+  (LOOK_PREM.interior), deliberately untouched.
+- Saturation (set.tsx): greens a touch more saturated, path tint
+  #6b5136 -> #715637, sky deeper + more saturated. Mean still
+  saturation 0.337 -> 0.359 across the four measured stills; f1250
+  still 0.308 (the grey yard dominates that frame).
+- Gates: PASS hard=0 waived=0 warnings=0. World check: PASS.
+- Stills v6 (Video720, VM swangle): out/stills_lotito_v6/ f30 f1250
+  f1922 + f1000 (reveal check). Luma per still, Rec.601 (v5 -> v6;
+  v5 files are the same 720x1280 frames, so this is apples-to-apples):
+
+  | still | v5 p05 / mean / p95 / contrast / sat | v6 p05 / mean / p95 / contrast / sat |
+  | f30 hook | 21.4 / 107.0 / 204.8 / 183.4 / 0.392 | 22.5 / 104.3 / 202.4 / 179.9 / 0.395 |
+  | f1250 daftar | 61.1 / 117.3 / 194.9 / 133.8 / 0.307 | 57.5 / 115.7 / 191.3 / 133.8 / 0.308 |
+  | f1000 reveal | 35.0 / 95.7 / 223.1 / 188.2 / 0.352 | 35.7 / 92.9 / 215.1 / 179.4 / 0.351 |
+  | f1922 final | 23.3 / 116.9 / 247.3 / 224.0 / 0.298 | 48.7 / 112.2 / 209.1 / 160.5 / 0.383 |
+
+  Task targets: contrast <205 per still — ALL FOUR PASS (max 179.9);
+  p95 <235 — ALL FOUR PASS (max 215.1); p05 <39 — f30 + f1000 pass,
+  f1250 (57.5, was already 61.1 in v5) and f1922 (48.7, was 23.3)
+  do not. f1922's p05 rose because the wide final has no large black
+  mass at this distance (the black door is small in frame now) — a
+  side effect of the two-subject reframe, not of the decal softening;
+  the video-wide gauge blacks should still hold, since hook/daftar/
+  payoff still contain the door + wall bands (unverified until the
+  coordinator's full render + gauge run).
+- Honest eye judge (final stills): f30 — wing still bright but no
+  longer the only thing in frame; Michel bright and readable; sky a
+  deeper blue. f1250 — pile shadows are shadows now, not holes; yard
+  reads; plane reads at right. f1000 — stomach reads, cavity dark,
+  acid pool visible; only ~3 levels darker, still the brightest
+  "dark" shot in the video. f1922 — the two-subject final finally
+  exists: Michel left-third + Cessna centre-right, both readable,
+  frame still. Remainder, stated plainly: (1) Michel's face in the
+  final is a white blob with a hat — identifiable, not expressive;
+  the 14 m separation caps this without a staging change. (2) The
+  wing top still clips to near-white under the toon sun. (3) P136
+  (darkest shot <70) unmet. (4) Video-wide gauge numbers (contrast
+  223 -> ?, highlights 246 -> ?, saturation 0.30 -> ?) are
+  UNMEASURED until the coordinator's Coldframe + ricks-clips-check
+  run — the stills say they should move into range, the close-ups
+  (tanya/makan CU, Michel's white face filling the frame) are the
+  residual risk for contrast.
+- Judge scores v6 (vs reference, /10): characters 7, world 7,
+  light 8, camera 8, logic 8, overall 8.
+- v6 Coldframe: NOT RUN — coordinator's job. No commit, no push.
+  VERSION file set to v6.

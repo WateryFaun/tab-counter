@@ -102,7 +102,16 @@ export const TAKES: Take[] = [
     K(T('payoff', 'meninggal'), 'youngman', 'FS', 20, 6, 44, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.08, arc: 3, fov1: 41}),
     K(T('payoff', 'Pesawat'), 'youngman', 'FS', 17, 5, 43, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.08, arc: 3, fov1: 40}),
     K(T('payoff', 'waktu'), 'youngman', 'FS', 15, 5, 42, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.08, arc: 3, fov1: 41}),
-    K(62.1, 'youngman', 'FS', 15, 5, 42, {move: 'dolly', lead: 0.15, dur: 1.0, push: 1.0, arc: 0})]},
+    // v6 (FINAL): the settle key reframes to TWO SUBJECTS — Michel +
+    // the Cessna together. v5's settle was Michel alone (the plane sat
+    // directly behind him, only a sliver at the frame edge).
+    // v6r5: sx 0.15 — in r4 Michel still sat at the frame's left edge
+    // (in perspective he IS the projected left extreme: near + left,
+    // so dropping far points never moves him inward). Shifting the
+    // framing rect right moves the whole group right in frame, Michel
+    // toward one-third, the plane's right wingtip toward (but inside)
+    // the right edge. Same subjects/size/angles as r4.
+    K(62.1, ['youngman', 'pos:-2.0,1.2,1.05,0.3', 'pos:-2.1,2.05,0.75,0.3', 'pos:4.15,2.15,0.6,0.4'], 'FS', 15, 5, 42, {move: 'dolly', lead: 0.15, dur: 1.0, push: 1.0, arc: 0, sx: 0.15, sy: -0.1})]},
 ];
 export const KICKS: Kick[] = [];
 export const WHIPS: Whip[] = [];
