@@ -54,6 +54,22 @@ const paint = (kind: 'stone' | 'wood' | 'plaster' | 'burlap' | 'ground' | 'snow'
   if (!m) { m = paintToon(kind, {base, seed}); _paint.set(k, m); }
   return m;
 };
+// v4: REAL dark masses. The v3 wides had no true black (p05 70-90):
+// every toon surface is lifted by the ramp floor (~0.30) + hemi/amb
+// fill, so even #571812 renders salmon and dark wood renders grey.
+// MeshBasicMaterial is UNLIT — it bypasses the ramp + the fills — and
+// fog is off so distance never lightens it. Used ONLY for things that
+// are genuinely dark in the world: a shut hangar door in shade, contact
+// shadow bands, cast shadows on the ground, the stomach cavity.
+const DARK = {
+  door: new THREE.MeshBasicMaterial({color: '#1a120c', fog: false}),
+  band: new THREE.MeshBasicMaterial({color: '#221812', fog: false}),
+  base: new THREE.MeshBasicMaterial({color: '#2a211a', fog: false}),
+  cavity: new THREE.MeshBasicMaterial({color: '#2a0a08', fog: false}),
+  cloudShade: new THREE.MeshBasicMaterial({color: '#7f8ba1', transparent: true, opacity: 0.9, fog: false}),
+  shadow: new THREE.MeshBasicMaterial({color: '#191009', transparent: true, opacity: 0.75, fog: false}),
+  shadowSoft: new THREE.MeshBasicMaterial({color: '#191009', transparent: true, opacity: 0.35, fog: false}),
+};
 // Small helpers: a box / cylinder / sphere / cone from the unit geometries.
 const Bx: React.FC<{p: V3; s: V3; c: string; ry?: number; rx?: number; rz?: number}> =
   ({p, s, c, ry = 0, rx = 0, rz = 0}) => (
@@ -126,6 +142,35 @@ const CRACKS: [number, number, number][] = [
   // v3: one in the reveal foreground strip
   [12, 10, 0.5],
 ];
+// v4: ground-projected cast shadows. The sun comes from +x/+z, so a
+// shadow falls toward -x/-z by ~its height (sunOff 8, 8.2, 7.8).
+// Two nested ellipses per shadow (soft outer, hard inner) read as a
+// penumbra, not a stain. x, z, rx, rz, ry.
+// v4r3: pile shadows are STREAKS, not blobs — each ellipse is centred
+// MIDWAY between the object and its full sun-offset point and elongated
+// along the sun direction (ry 2.38), so the dark touches the object's
+// base and reads as a cast shadow. (v4r2 put detached blobs at the full
+// offset — they read as black craters.) Tree shadows are bigger + softer.
+const CAST_SHADOWS: [number, number, number, number, number][] = [
+  // Cessna: wing (y 1.85, centre (0.24, -2.32)) + fuselage (y 1.15)
+  [-1.56, -4.08, 5.0, 0.9, -0.65],
+  [-1.1, -3.1, 3.2, 0.65, -2.22],
+  // trees (canopy y ~2): (-11,-4) s1.1, (11,-5) s1.3, (-11,12) s0.9
+  [-12.9, -5.8, 3.0, 2.2, 0],
+  [8.75, -7.2, 3.2, 2.3, 0],
+  [-12.55, 10.5, 2.6, 2.0, 0],
+  // streaks: workbench, chandelier frame, TV pile, cart pile, bikes,
+  // barrel, stomach display (kept clear of Michel's feet at z ~6.5),
+  // fence (long thin streak)
+  [1.01, 5.03, 1.8, 1.0, 2.38],
+  [-8.38, 7.66, 2.4, 0.9, 2.38],
+  [-5.09, 9.93, 2.0, 1.1, 2.38],
+  [4.01, 10.03, 1.9, 1.1, 2.38],
+  [-5.34, 3.17, 2.0, 1.0, 2.38],
+  [-4.97, 6.05, 1.1, 0.8, 2.38],
+  [11.0, 4.8, 1.7, 0.9, 2.38],
+  [-13.0, 8.0, 0.8, 4.5, 0],
+];
 // Cut bits on the bench top (appear as the sheet is cut, 'cut' event).
 const BENCH_BITS: [number, number][] = [[0.35, 0.1], [0.55, -0.15], [0.7, 0.15], [0.25, -0.2], [0.85, 0.0]];
 
@@ -163,11 +208,14 @@ export const WORLD_PLACEMENTS: WorldPlacement[] = [
   ...PROPS.trees.map((t, i) => ({label: `tree ${i}`, x: t.p[0], z: t.p[2], y: t.p[1], kind: 'prop' as const})),
   ...OIL_STAINS.map((s, i) => ({label: `oil stain ${i}`, x: s[0], z: s[1], y: terrainH(s[0], s[1]), kind: 'prop' as const})),
   ...CRACKS.map((c, i) => ({label: `crack ${i}`, x: c[0], z: c[1], y: terrainH(c[0], c[1]), kind: 'prop' as const})),
+  ...CAST_SHADOWS.map((s, i) => ({label: `cast shadow ${i}`, x: s[0], z: s[1], y: terrainH(s[0], s[1]), kind: 'prop' as const})),
 ];
 
  // v2: ground + clutter dulled down (v1 was pale + the bright-green tufts
 // read as traffic cones, the pale lumps as snow).
-const CONCRETE = ['#8a8178', '#7d756c', '#938a7e', '#847c72', '#8d8478'];
+// v4: ground dulled one more step — v3's pale concrete was ~55% of the
+// daftar frame at luma ~150, the single biggest brightness driver.
+const CONCRETE = ['#6e675e', '#655e55', '#756d63', '#686058', '#70685c'];
 const GREENS = ['#4a6332', '#55663a', '#3f5230', '#5d6b38', '#47582e'];
 const ROCK_COLS = ['#7a7268', '#6b655c', '#8a8578', '#5e584e'];
 // The cut face of the stomach points at the yard (+z, where the reveal
@@ -309,17 +357,21 @@ const Stomach: React.FC<{dissolve: number}> = ({dissolve}) => (<>
         on the tabletop, left) — the rim is the lightest thing here so
         the thickness reads even at a glance */}
     <mesh geometry={GEO.ring} material={toon('#eec9b8')} position={[0, 0, 0]} scale={[0.8, 1.1, 0.5]} castShadow />
-    {/* cavity: dark, recessed behind the rim */}
-    <mesh geometry={GEO.disc} material={toon('#571812')} position={[0, 0, -0.03]} scale={[0.72, 1.02, 1]} />
+    {/* cavity: dark, recessed behind the rim. v4: MeshBasicMaterial
+        #2a0a08 — the toon #571812 rendered salmon (ramp floor + fill
+        lift dark reds); basic material stays a near-black maroon hole. */}
+    <mesh geometry={GEO.disc} material={DARK.cavity} position={[0, 0, -0.03]} scale={[0.72, 1.02, 1]} />
     {/* inner lining: darker red ring just inside the pale rim */}
     <mesh geometry={GEO.ring} material={toon('#8a2a20')} position={[0, 0, -0.01]} scale={[0.62, 0.88, 0.3]} />
   </group>
   {/* acid pool: yellow-green, pooled at the WORLD-bottom of the cavity
       (sibling of the tilted cut group, so it stays level). v3r2: z
       0.44 -> 0.50, in front of the cavity disc (0.49) now that the cut
-      face sits proud of the body. */}
-  <mesh geometry={GEO.disc} material={toon('#b5bd3a')} position={[0.33, 1.74, 0.5]} scale={[0.5, 0.16, 1]} />
-  <mesh geometry={GEO.disc} material={toon('#ccd64a')} position={[0.33, 1.8, 0.51]} scale={[0.32, 0.05, 1]} />
+      face sits proud of the body. v4: enlarged ~1.7x in area (was a
+      small yellow smudge) so it reads as a pool; still inside the
+      opening (checked against the tilted ellipse). */}
+  <mesh geometry={GEO.disc} material={toon('#b5bd3a')} position={[0.33, 1.7, 0.5]} scale={[0.64, 0.26, 1]} />
+  <mesh geometry={GEO.disc} material={toon('#ccd64a')} position={[0.33, 1.78, 0.51]} scale={[0.44, 0.09, 1]} />
   {/* metal bits: fist-sized, metallic grey — they SINK + SHRINK as the
       acid dissolves them across the reveal (31 -> 40 s). v3r2: darker
       grey (#5c6066, was #8a9098 — that blew out to white) and z 0.55,
@@ -332,7 +384,7 @@ const Stomach: React.FC<{dissolve: number}> = ({dissolve}) => (<>
       stomach rim's thickness, so "dua kali lebih tebal" is visible */}
   <Cy p={[-0.95, 1.2, 0.35]} s={[0.13, 0.3, 0.13]} c="#c98f84" rx={Math.PI / 2} />
   <mesh geometry={GEO.ring} material={toon('#eec9b8')} position={[-0.95, 1.2, 0.52]} scale={[0.24, 0.24, 0.3]} />
-  <mesh geometry={GEO.disc} material={toon('#571812')} position={[-0.95, 1.2, 0.505]} scale={[0.2, 0.2, 1]} />
+  <mesh geometry={GEO.disc} material={DARK.cavity} position={[-0.95, 1.2, 0.505]} scale={[0.2, 0.2, 1]} />
 </>);
 
 export const SetBefore: React.FC<P> = ({f, cam}) => {
@@ -351,14 +403,17 @@ export const SetBefore: React.FC<P> = ({f, cam}) => {
     w: 44, d: 44, cx: 0, cz: 4, height: terrainH,
     colors: {
       base: CONCRETE,
-      dark: '#5e584e',
-      path: {color: '#7d6242', at: pathDist, width: 0.55},
+      dark: '#2e2822',
+      path: {color: '#6b5136', at: pathDist, width: 0.55},
     },
   }), []);
   const mats = useMemo(() => ({
     ground: lookToon({vertexColors: true}),
-    sky: new THREE.MeshBasicMaterial({color: '#5a8ec2', side: THREE.BackSide, fog: false}),
-    cloud: new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: 0.85, fog: false}),
+    // v4: sky a step deeper (#5a8ec2 -> #4a76ae) and clouds off-white
+    // with a dark underside — the v3 wides were ~25% bright blue sky
+    // topped with near-white cloud slabs.
+    sky: new THREE.MeshBasicMaterial({color: '#4a76ae', side: THREE.BackSide, fog: false}),
+    cloud: new THREE.MeshBasicMaterial({color: '#e9eef4', transparent: true, opacity: 0.85, fog: false}),
     benchTop: paint('wood', '#7a5a38', 46),
     glass: new THREE.MeshBasicMaterial({color: '#b8d8e8', transparent: true, opacity: 0.55}),
   }), []);
@@ -376,27 +431,37 @@ export const SetBefore: React.FC<P> = ({f, cam}) => {
       <group key={'cl' + i} position={[c.x, c.y, c.z]}>
         <mesh geometry={new THREE.SphereGeometry(1, 16, 12)} material={mats.cloud} scale={[c.s, c.s * 0.32, c.s * 0.5]} />
         <mesh geometry={new THREE.SphereGeometry(1, 16, 12)} material={mats.cloud} position={[c.s * 0.55, c.s * 0.08, 0]} scale={[c.s * 0.6, c.s * 0.26, c.s * 0.4]} />
+        {/* v4: dark underside — the camera looks up at the clouds' lower
+            faces, so this is the side that fills the frame */}
+        <mesh geometry={new THREE.SphereGeometry(1, 16, 12)} material={DARK.cloudShade} position={[c.s * 0.1, -c.s * 0.12, 0]} scale={[c.s * 0.85, c.s * 0.2, c.s * 0.42]} />
       </group>
     ))}
 
     {/* ---- 6. Distant second element: far French rooftops + a mountain ---- */}
-    <FarElement p={[-15, gy(-15, -18), -18]} kind="building" h={6} />
-    <FarElement p={[15, gy(15, -18), -18]} kind="building" h={7} />
-    <FarElement p={[-20, gy(-20, -20), -20]} kind="mountain" h={9} color="#5a7a9a" />
+    {/* v4: far buildings/mountain darkened — the pale lavender-blue
+        slabs were among the brightest things in the daftar wide */}
+    <FarElement p={[-15, gy(-15, -18), -18]} kind="building" h={6} color="#4a5878" />
+    <FarElement p={[15, gy(15, -18), -18]} kind="building" h={7} color="#4a5878" />
+    <FarElement p={[-20, gy(-20, -20), -20]} kind="mountain" h={9} color="#3d5a78" />
 
     {/* ---- 4. Physical hangar wall with holes (Mill): big door + 2 windows ---- */}
     <Wall p={[0, 0, -8]} w={20} h={5} t={0.4}
       holes={[[1.5, 3.0, 3.5, 4.2], [16.5, 3.0, 18.5, 4.2], [8, 0, 12, 4.2]]}
       kind="brick" />
-    {/* stone base strip along the wall foot, flanking the door (v2: the
-        brick read as one flat red field; the base breaks it up) */}
-    <mesh geometry={GEO.box} material={paint('stone', '#8a8578', 48)} position={[-6.1, 0.25, -7.72]} scale={[7.8, 0.5, 0.16]} castShadow receiveShadow />
-    <mesh geometry={GEO.box} material={paint('stone', '#8a8578', 49)} position={[6.1, 0.25, -7.72]} scale={[7.8, 0.5, 0.16]} castShadow receiveShadow />
+    {/* v4: dark shadow bands on the wall — a strip under the roof edge
+        (y 4.3..5.0, above the window tops at 4.25) and a dark plinth
+        along the foot (replaces the v2 pale stone strips). Both are
+        unlit basic material: the toon ramp would lift them to grey. */}
+    <mesh geometry={GEO.box} material={DARK.band} position={[0, 4.65, -7.76]} scale={[20, 0.7, 0.1]} />
+    <mesh geometry={GEO.box} material={DARK.base} position={[-6.1, 0.25, -7.72]} scale={[7.8, 0.5, 0.16]} />
+    <mesh geometry={GEO.box} material={DARK.base} position={[6.1, 0.25, -7.72]} scale={[7.8, 0.5, 0.16]} />
     {/* lit windows: drawn interiors (Mill round 86), not flat yellow panes */}
     <LitWindow p={[-7.5, 3.6, -7.76]} k={0} />
     <LitWindow p={[7.5, 3.6, -7.76]} k={1} />
-    {/* hangar door panel: shut until the payoff, then slides open onto a warm glow */}
-    <mesh geometry={GEO.box} material={paint('wood', '#5a4a38', 47)} position={[-4.0 * payoffK, 2.1, -7.7]} scale={[4, 4.2, 0.12]} castShadow />
+    {/* hangar door panel: shut until the payoff, then slides open onto a warm glow.
+        v4: unlit near-black — a shut hangar door in the wall's shade reads
+        as a dark mass, not a grey-brown board. */}
+    <mesh geometry={GEO.box} material={DARK.door} position={[-4.0 * payoffK, 2.1, -7.7]} scale={[4, 4.2, 0.12]} />
     <mesh position={[0, 2.1, -8.6]}>
       <planeGeometry args={[4, 4.2]} />
       <meshBasicMaterial color="#ffb35e" transparent opacity={0.15 + 0.6 * payoffK} />
@@ -511,6 +576,13 @@ export const SetBefore: React.FC<P> = ({f, cam}) => {
     ))}
     {CRACKS.map(([cx, cz, cr], i) => (
       <mesh key={'cr' + i} geometry={GEO.box} material={toon('#4a4238')} position={[cx, gy(cx, cz) + 0.015, cz]} rotation={[0, cr, 0]} scale={[0.7, 0.01, 0.04]} receiveShadow />
+    ))}
+    {/* v4: cast-shadow decals (see CAST_SHADOWS above) */}
+    {CAST_SHADOWS.map(([sx, sz, rx, rz, ry], i) => (
+      <group key={'sh' + i}>
+        <mesh geometry={GEO.cyl} material={DARK.shadowSoft} position={[sx, gy(sx, sz) + 0.012, sz]} rotation={[0, ry, 0]} scale={[rx * 1.5, 0.02, rz * 1.5]} />
+        <mesh geometry={GEO.cyl} material={DARK.shadow} position={[sx, gy(sx, sz) + 0.028, sz]} rotation={[0, ry, 0]} scale={[rx, 0.02, rz]} />
+      </group>
     ))}
     <GrassTufts p={grassP as Placement[]} colors={GREENS} />
     <Pebbles p={pebbleP as Placement[]} colors={ROCK_COLS} />

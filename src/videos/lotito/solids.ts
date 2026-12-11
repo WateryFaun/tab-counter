@@ -20,6 +20,8 @@ export const SOLIDS: Box[] = [
   wallSolid([0, 0, -8], 20, 5, 0.4, 'hangar wall'),
   boxSolid(0, y(0, -8), -8, 4, 4.2, 0.15, 'hangar door'),
   // stone base strips along the wall foot, flanking the door (v2)
+  // v4: dark shadow band under the wall's top edge (y 4.3..5.0)
+  boxSolid(0, y(0, -8) + 4.3, -7.76, 20, 0.7, 0.1, 'wall shadow band'),
   boxSolid(-6.1, y(-6.1, -7.72), -7.72, 7.8, 0.5, 0.16, 'wall base L'),
   boxSolid(6.1, y(6.1, -7.72), -7.72, 7.8, 0.5, 0.16, 'wall base R'),
   // workbench (1.5, 5.5) and the hero Cessna (centre z=-2, wingspan 9.5 m).
