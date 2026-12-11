@@ -19,28 +19,40 @@ export const SOLIDS: Box[] = [
   // hangar back wall (z=-8, 20 m wide, 5 m high) + its sliding door panel
   wallSolid([0, 0, -8], 20, 5, 0.4, 'hangar wall'),
   boxSolid(0, y(0, -8), -8, 4, 4.2, 0.15, 'hangar door'),
-  // workbench (z=4) and the hero Cessna (centre z=-2, wingspan 9.5 m).
+  // stone base strips along the wall foot, flanking the door (v2)
+  boxSolid(-6.1, y(-6.1, -7.72), -7.72, 7.8, 0.5, 0.16, 'wall base L'),
+  boxSolid(6.1, y(6.1, -7.72), -7.72, 7.8, 0.5, 0.16, 'wall base R'),
+  // workbench (1.5, 5.5) and the hero Cessna (centre z=-2, wingspan 9.5 m).
   // The Cessna solid is SPLIT to match the real geometry, not one big
   // bounding box: a single box would claim the empty air beside the
   // fuselage is solid, and a camera framing the plane (takes.ts uses
   // pos: points just outside the parts) would read as occluded by its
-  // own solid. Fuselage + thin wing + fin + stabiliser.
-  boxSolid(0, y(0, 4), 4, 2.2, 1.0, 0.9, 'workbench'),
-  boxSolid(0, y(0, -2), -2, 1.2, 1.8, 7.2, 'cessna fuselage'),
-  boxSolid(0, y(0, -2) + 1.79, -0.4, 9.6, 0.14, 1.4, 'cessna wing'),
-  boxSolid(0, y(0, -2) + 1.5, -2.9, 0.14, 1.2, 1.0, 'cessna tail fin'),
-  boxSolid(0, y(0, -2) + 1.5, -2.9, 2.4, 0.1, 0.75, 'cessna stabiliser'),
+  // own solid. v2: the plane is rotated ry -0.65, so each part is 3-4
+  // short axis-aligned boxes STEPPED along its diagonal — the AABB of
+  // one long diagonal box would be fat enough to occlude the wingtips.
+  // Fuselage (4 segments along local z -2.4..2.4, 1.7 long, 1.15 wide):
+  boxSolid(1.45, y(1.45, -3.91), -3.91, 2.05, 1.8, 1.94, 'cessna fuselage 1'),
+  boxSolid(0.48, y(0.48, -2.64), -2.64, 2.05, 1.8, 1.94, 'cessna fuselage 2'),
+  boxSolid(-0.48, y(-0.48, -1.36), -1.36, 2.05, 1.8, 1.94, 'cessna fuselage 3'),
+  boxSolid(-1.45, y(-1.45, -0.09), -0.09, 2.05, 1.8, 1.94, 'cessna fuselage 4'),
+  // Wing (3 segments along local x -3.2..3.2, 3.2 long, 1.45 deep, thin):
+  boxSolid(-2.31, y(-2.31, -4.25) + 1.79, -4.25, 3.42, 0.14, 3.09, 'cessna wing 1'),
+  boxSolid(0.24, y(0.24, -2.32) + 1.79, -2.32, 3.42, 0.14, 3.09, 'cessna wing 2'),
+  boxSolid(2.79, y(2.79, -0.38) + 1.79, -0.38, 3.42, 0.14, 3.09, 'cessna wing 3'),
+  // Tail fin + stabiliser (both at the tail, local z -2.9):
+  boxSolid(1.75, y(1.75, -4.31) + 1.5, -4.31, 0.87, 1.2, 0.70, 'cessna tail fin'),
+  boxSolid(1.75, y(1.75, -4.31) + 1.5, -4.31, 2.36, 0.1, 2.05, 'cessna stabiliser'),
+  boxSolid(1.5, y(1.5, 5.5), 5.5, 2.2, 1.0, 0.9, 'workbench'),
   // stomach display (x=12, z=6): stand + stomach + gantry + doctor's chart
   boxSolid(12, y(12, 6), 6, 1.6, 1.1, 1.2, 'stomach stand'),
   boxSolid(12, y(12, 6) + 1.1, 6, 2.4, 1.8, 1.4, 'stomach display'),
   boxSolid(12, y(12, 6), 6, 2.4, 3.4, 0.3, 'display gantry'),
   boxSolid(14.3, y(14.3, 4.6), 4.6, 0.9, 1.5, 0.3, 'doctor chart'),
   // piles of eaten things (one box per pile — the bikes/carts/TVs inside
-  // are too small to solid individually). Front row: bikes + chandelier
-  // frame; back row: TVs + carts (see set.tsx for why the tall frame
-  // sits in front).
+  // are too small to solid individually). Bikes front-left, TVs + carts
+  // back row, chandelier frame far west (v2: no longer front-centre).
   boxSolid(-5, y(-5, 3), 3, 3.2, 1.0, 2.8, 'bicycle pile'),
-  boxSolid(2.5, y(2.5, 3), 3, 2.8, 2.4, 1.0, 'chandelier frame'),
+  boxSolid(-7.2, y(-7.2, 8.8), 8.8, 2.8, 2.4, 1.0, 'chandelier frame'),
   boxSolid(-4.5, y(-4.5, 10.5), 10.5, 3.2, 1.2, 2.4, 'television pile'),
   boxSolid(4.5, y(4.5, 10.5), 10.5, 2.8, 1.0, 2.4, 'shopping cart pile'),
   // yard dressing

@@ -30,8 +30,9 @@ export function stage(f: number): Stage {
   // look to a doctor; there is no white-coat look in the rig).
   switch (s.name) {
     case 'hook':
-      // Beside the Cessna, presenting his plane.
-      P.push({who: 'youngman', p: [5.6, 0, -1], ...seq(lf, [[0, 'idle', millFace('smug')], [40, 'present', millFace('smug')]]), gaze: [0, 1.2, -2] as V3});
+      // Beside the Cessna, presenting his plane. v2: 0.7 m closer to the
+      // plane's right wing root so the hook framing is tighter.
+      P.push({who: 'youngman', p: [5.0, 0, -0.6], ...seq(lf, [[0, 'idle', millFace('smug')], [40, 'present', millFace('smug')]]), gaze: [0, 1.2, -2] as V3});
       break;
     case 'konteks':
       P.push({who: 'youngman', p: [0, 0, 7.5], ...seq(lf, [[0, 'talk', millFace('neutral')], [70, 'talk', millFace('smug')]]), gaze: 'cam', talk: true});

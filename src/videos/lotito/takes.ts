@@ -14,14 +14,23 @@ import {WORLD_EVENTS} from './stage';
 export const PROPS: Props = {};
 export const TAKES: Take[] = [
   {name: 'hook', why: 'the whole Cessna, then one fast dolly-out reveal on "pesawat sungguhan"', keys: [
-    K(R.hook, ['youngman', 'pos:0,1.2,1.7,0.4', 'pos:-5.3,2.1,-0.4,0.4', 'pos:5.3,2.1,-0.4,0.4', 'pos:0,3.0,-5.6,0.4'], 'FS', 8, 4, 44, {push: 1.05}),
-    K(T('hook', 'pesawat', 2), ['youngman', 'pos:0,1.2,1.7,0.4', 'pos:-5.3,2.1,-0.4,0.4', 'pos:5.3,2.1,-0.4,0.4', 'pos:0,3.0,-5.6,0.4'], 'WS', 20, 12, 48, {move: 'dolly', dur: 0.8, push: 0.9})]},
+    // v2: plane rotated 3/4 (ry -0.65) — points are its extremities just
+    // OUTSIDE its solids (nose front, prop top, both wingtips, tail top),
+    // camera closer (fov 50) + higher (el 17) so the sky is <25% of the
+    // frame; dolly-out stays FS (v1's WS pulled to ~30 m of empty sky).
+    // arc: 0 — the default 5 deg drift pushed Michel's cheek out of the
+    // frame over this long hold (gates CROP hook0 f100-126).
+    K(R.hook, ['youngman', 'pos:-2.0,1.2,1.05,0.3', 'pos:-2.1,2.05,0.75,0.3', 'pos:4.15,2.15,0.6,0.4', 'pos:-3.65,2.15,-5.25,0.4', 'pos:1.8,2.95,-4.35,0.4'], 'FS', 28, 17, 50, {push: 1.05, arc: 0}),
+    K(T('hook', 'pesawat', 2), ['youngman', 'pos:-2.0,1.2,1.05,0.3', 'pos:-2.1,2.05,0.75,0.3', 'pos:4.15,2.15,0.6,0.4', 'pos:-3.65,2.15,-5.25,0.4', 'pos:1.8,2.95,-4.35,0.4'], 'FS', 32, 18, 52, {move: 'dolly', dur: 0.8, push: 0.95, arc: 0})]},
   {name: 'konteks', why: 'Michel introduces himself at the bench, push in', keys: [
     K(R.konteks, 'youngman', 'MS', 25, 6, 44, {push: 1.07}),
     K(T('konteks', 'Monsieur'), 'youngman', 'MCU', -15, 4, 42, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.05})]},
   {name: 'makan', why: 'cutting metal at the bench, then close on the eating', keys: [
-    K(R.makan, ['youngman', 'pos:-1.2,1.0,4.6,0.3', 'pos:1.2,1.0,4.6,0.3'], 'MS', 30, 8, 44, {push: 1.06}),
-    K(T('makan', 'memotong'), 'youngman', 'MCU', 10, 4, 42, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.05})]},
+    // v2: straight down the path (az 0) — v1's az 30 put the shopping-cart
+    // pile in the foreground, a white box over the bottom third; bench
+    // moved to (1.5, 5.5), corners just outside its solid.
+    K(R.makan, ['youngman', 'pos:0.3,1.0,6.05,0.3', 'pos:2.7,1.0,6.05,0.3'], 'MS', 0, 14, 46, {push: 1.06}),
+    K(T('makan', 'memotong'), 'youngman', 'MCU', 10, 6, 42, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.05})]},
   {name: 'tanya', why: 'the question, close on his worried face', keys: [
     K(R.tanya, 'youngman', 'MCU', -20, 5, 42, {push: 1.06}),
     K(T('tanya', 'robek'), 'youngman', 'CU', -10, 3, 40, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.04})]},
@@ -29,7 +38,13 @@ export const TAKES: Take[] = [
     K(R.reveal, ['youngman', 'magee', 'pos:12,1.9,7.0,0.3', 'pos:12,3.3,6,0.3'], 'MS', 0, 6, 44, {push: 1.06}),
     K(T('reveal', 'tebal'), ['youngman', 'magee', 'pos:12,1.9,7.0,0.3'], 'MCU', 10, 4, 42, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.05})]},
   {name: 'daftar', why: 'wide over the piles of eaten things (front corners of each pile), then back to Michel', keys: [
-    K(R.daftar, ['pos:-6.4,1.1,4.5,0.3', 'pos:-3.6,1.1,4.5,0.3', 'pos:1.3,2.5,3.6,0.3', 'pos:3.7,2.5,3.6,0.3', 'pos:-5.9,1.3,11.8,0.3', 'pos:-3.1,1.3,11.8,0.3', 'pos:3.3,1.1,11.8,0.3', 'pos:5.7,1.1,11.8,0.3'], 'FS', 15, 10, 52, {push: 1.05}),
+    // v2: chandelier frame moved to (-7.2, 8.8) — its top corners; el 21
+    // keeps the sky <25% and the ground edge out of the frame (v1 f1250's
+    // pale band); az 25 looks diagonally across the yard, which compresses
+    // the piles' screen span so the camera comes in from ~30 m to ~22 m.
+    // arc: 0 + push 1.05 — the long hold's drift + creep pushed the frame's
+    // left corner out of the frame (gates CROP daftar0 f1386).
+    K(R.daftar, ['pos:-6.4,1.1,4.5,0.3', 'pos:-3.6,1.1,4.5,0.3', 'pos:-8.75,2.5,9.45,0.3', 'pos:-5.65,2.5,9.45,0.3', 'pos:-5.9,1.3,11.8,0.3', 'pos:-3.1,1.3,11.8,0.3', 'pos:3.3,1.1,11.8,0.3', 'pos:5.7,1.1,11.8,0.3'], 'FS', 25, 21, 54, {push: 1.05, arc: 0}),
     K(T('daftar', 'televisi'), 'youngman', 'MS', 20, 6, 44, {move: 'arc', lead: 0.3, dur: 0.8, push: 1.05})]},
   {name: 'payoff', why: 'Michel walking away down the yard, wide then closer', keys: [
     K(R.payoff, 'youngman', 'WS', 25, 8, 46, {push: 1.04}),
