@@ -494,3 +494,33 @@
   light 8, camera 8, logic 8, overall 8.
 - v6 Coldframe: NOT RUN — coordinator's job. No commit, no push.
   VERSION file set to v6.
+- v6 Coldframe: Video720, 20 chunks, 8.9 min. MP4 verified:
+  `out/cloud/lotito-v6.mp4`, 1923 frames, 64.09 s, 20.3 MB.
+- ricks-clips-check v6 (FINAL): **15 of 22 checks inside range; 11 of 16
+  measured patterns hold.** Gauge: `out/gauge-lotito-v6/`. Best result
+  of the loop (v1: 11/22 + 9/16; v4: 15/22 + 10/16; v5: 14/22 + 11/16).
+  In range now: camera speed 15.0 (12–41.4), push-in 6.36 (5.15–15.93),
+  camera moving 98%, brightness 116, blacks 22, saturation 0.31,
+  colourfulness 58, fine detail 6.1%, dissolves 0.21 s.
+  Still out: shot length 9.7 s + shots/min 6.5 (REJECTED artefacts —
+  7 shots by design); contrast 223 vs 165–201 (UNCHANGED from v5
+  despite dimming wing/sky — video-wide p95 is driven by Michel's big
+  white face in close-ups, not the world; fixing it needs engine-level
+  face shading, out of scope); highlights 246 vs 178–232 (same cause);
+  new pictures/s 16.8 vs 18.7–25.5; light-change-in-shot 4.2 (up from
+  2.1) vs 6.1–13.5; sharpness 314 vs 527–2499; P136 darkest shot 95
+  (needs <70), brightness span 25 levels.
+- Eye judge v6: Cessna reads everywhere; stomach J-shape with dark
+  cavity + acid pool reads as a stomach display; final frame is Michel
+  + Cessna together and settled; shadow decals read as shadows.
+  Remaining honest gaps: Michel's white face blows out highlights in
+  close-ups (contrast/highlights); daftar wide is a high diorama angle
+  with white lumps reading as snow patches and green tufts as cones;
+  reveal foreground bottom ~30% is dressed but empty ground; no dark
+  shot (P136); no voice/music (deliberate — Watery records voice later).
+- Judge scores v6 (vs reference, /10): characters 7, world 7, light 8,
+  camera 8, logic 8, overall 8. Target 9.5 NOT reached — the remaining
+  gaps (face-highlight contrast, diorama wide, no dark shot) need
+  engine-level work or a re-stage, not another polish round.
+- LOOP CLOSED at v6 (max version). Final film: out/cloud/lotito-v6.mp4.
+  v1 kept at out/cloud/lotito-v1.mp4 for comparison.
