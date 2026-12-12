@@ -1,8 +1,15 @@
 // Registers the video chosen by the VIDEO env var (render.command asks). Story = src/videos/<VIDEO>/.
 import {Composition} from 'remotion';
 import {Video, TOTAL} from './engine/render/Video';
+import {CharacterSheet} from './engine/chars/sheet';
+import {CharacterGaugeTest} from './engine/chars/gauge-test';
+import {OrbitTest720, OrbitAngles, ORBIT_FRAMES} from './engine/chars/orbit-test';
 export const Root = () => (<>
   <Composition id="Video" component={Video} durationInFrames={TOTAL} fps={30} width={1080} height={1920} />
   <Composition id="Preview" component={Video} durationInFrames={TOTAL} fps={30} width={540} height={960} />
   <Composition id="Video720" component={Video} durationInFrames={TOTAL} fps={30} width={720} height={1280} />
+  <Composition id="CharacterSheet" component={CharacterSheet} durationInFrames={1} fps={30} width={1280} height={2280} />
+  <Composition id="CharacterGaugeTest" component={CharacterGaugeTest} durationInFrames={150} fps={30} width={720} height={1280} />
+  <Composition id="OrbitTest720" component={OrbitTest720} durationInFrames={ORBIT_FRAMES} fps={30} width={720} height={1280} />
+  <Composition id="OrbitAngles" component={OrbitAngles} durationInFrames={1} fps={30} width={1600} height={620} />
 </>);

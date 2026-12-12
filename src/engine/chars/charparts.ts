@@ -27,14 +27,14 @@ const LIMB_INK = 0.0105;                // limb/hand/foot outline (was 9 mm)
 
 export type Who = 'goldman' | 'woman' | 'man' | 'grandma' | 'youngman' | 'youngwoman' | 'shopper' | 'shopper2' | 'kid' | 'magee' | 'preacher' | 'rancher' | 'cop';
 export type View = 'front' | 'side' | 'back';
-type HairStyle = 'part' | 'bob' | 'bun' | 'slick' | 'kid' | 'wave';
-type HatKind = 'fedora' | 'cloche' | 'cap' | 'boater';
-type Outfit = 'suit' | 'vest' | 'overalls' | 'dress' | 'kid';
+export type HairStyle = 'part' | 'bob' | 'bun' | 'slick' | 'kid' | 'wave';
+export type HatKind = 'fedora' | 'cloche' | 'cap' | 'boater';
+export type Outfit = 'suit' | 'vest' | 'overalls' | 'dress' | 'kid';
 export type Look = {
   skin: string; hair: string; hairStyle: HairStyle; hat?: HatKind; hatCol?: string; hatBand?: string;
   outfit: Outfit; main: string; second: string; accent: string; pants?: string; apron?: boolean; dots?: string; lace?: boolean;
   glasses?: boolean; mustache?: boolean; bigArms?: boolean; scale?: number; headK?: number; wide?: number; shoe?: string;
-  belly?: number; scarf?: string; scarfDots?: string; waistcoat?: boolean; hatStripes?: string; blush?: boolean; height?: number; seed?: number;
+  belly?: number; torsoK?: number; legK?: number; armK?: number; limbK?: number; scarf?: string; scarfDots?: string; waistcoat?: boolean; hatStripes?: string; blush?: boolean; height?: number; seed?: number;
 };
 // 1930s Oklahoma cast, palette kept to the set's oranges / teals / creams
 export const LOOKS: Record<Who, Look> = {
@@ -57,7 +57,7 @@ export const LOOKS: Record<Who, Look> = {
 /** head: w/h = width/height factor, jaw = widening toward the chin (+) or egg-narrowing (-), sq = superellipse exponent (2 = ellipse,
  *  >2 = squarer jaw), sk = shear (head leans, asymmetry). body: lean = top shift (front view), belly = front bulge (side view).
  *  hat: tilt (rad, front view; + = clockwise on screen). */
-type Shape = {w: number; h: number; jaw: number; sq: number; sk: number; lean: number; tilt: number};
+export type Shape = {w: number; h: number; jaw: number; sq: number; sk: number; lean: number; tilt: number};
 export const SHAPES: Record<Who, Shape> = {   // FACES: all heads are balls now (h:w 0.95-1.0, sq 2.0-2.45, widest at the cheeks)
   goldman:    {w: 1.03, h: 0.97, jaw: 0.1, sq: 2.2, sk: 0.03, lean: 0.018, tilt: 0.1},       // dumpling, proud
   woman:      {w: 1.0, h: 0.98, jaw: -0.04, sq: 2.05, sk: -0.03, lean: -0.014, tilt: 0.18},  // round egg, pert cloche
@@ -237,6 +237,37 @@ function celBand(g: G, path: () => void, dx: number, dy: number, col = SHADE) {
   g.globalCompositeOperation = 'multiply'; g.beginPath(); path(); g.translate(dx, dy); path(); g.translate(-dx, -dy);
   g.fillStyle = col; g.fill('evenodd'); g.restore();
 }
+/** Alex Blok 2.4 v2: soft lilac crescent - gradient fading inward, max width ~1/5 face width,
+ *  low saturation so it reads as shading, not a hard colour band (ricks-clips-check judged fix). */
+function softCrescent(g: G, path: () => void, rx: number) {
+  const dx = rx * 0.4;                                    // 0.4*rx = 20% of face width (2rx)
+  g.save(); g.beginPath(); path(); g.clip();
+  g.globalCompositeOperation = 'multiply';
+  const grad = g.createLinearGradient(-rx, 0, -rx + dx, 0);
+  grad.addColorStop(0, 'rgba(194,180,212,0.95)');
+  grad.addColorStop(0.55, 'rgba(210,198,224,0.52)');
+  grad.addColorStop(1, 'rgba(226,220,236,0)');
+  g.beginPath(); path(); g.translate(dx, -0.01); path(); g.translate(-dx, 0.01);
+  g.fillStyle = grad; g.fill('evenodd'); g.restore();
+}
+/** Alex Blok 2.5: three tones, hat and coat in OPPOSITE directions (hat dark->light L->R, coat light->dark L->R).
+ *  Base fill = middle tone; a soft mid band + a stronger shadow band are multiplied in, baked into the figure. */
+function toneBands(g: G, path: () => void, kind: 'hat' | 'coat') {
+  g.save(); g.beginPath(); path(); g.clip(); g.globalCompositeOperation = 'multiply';
+  const s = kind === 'hat' ? -1 : 1;               // shadow side: hat = left, coat = right (opposing)
+  g.fillStyle = 'rgba(200,188,216,0.34)';          // lilac shadow tone, softened v2
+  g.fillRect(s < 0 ? -0.6 : 0.10, -1, s < 0 ? 0.42 : 0.5, 2);
+  g.fillStyle = 'rgba(224,216,232,0.28)';          // mid tone band next to it
+  g.fillRect(s < 0 ? -0.18 : -0.02, -1, 0.16, 2);
+  g.restore();
+}
+/** Alex Blok 2.7: glint - a thin warm line just inside the lit (upper-right) edge, baked in like the crescent. */
+function glintEdge(g: G, path: () => void) {
+  g.save(); g.beginPath(); path(); g.clip(); rawInk++;
+  g.translate(-0.010, 0.007); g.beginPath(); path();
+  g.lineWidth = 0.004; g.strokeStyle = 'rgba(255,246,220,0.6)'; g.stroke();
+  rawInk--; g.restore();
+}
 const ell = (g: G, x: number, y: number, rx: number, ry: number, rot = 0) => g.ellipse(x, y, Math.max(rx, 1e-4), Math.max(ry, 1e-4), rot, 0, Math.PI * 2);
 let rs = 1; const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
 
@@ -272,12 +303,12 @@ export type InkFill = ReturnType<typeof primTex>;
 /** a limb segment hanging DOWN from its pivot (length len). kinds: arm / leg / bigU (strong upper arm) / bigF */
 // SHAPE: limbs taper toward the extremity (thigh 32->28 mm, shin 28->23, upper arm 27->23, forearm 23->19); widths match at the joints
 const LIMB_W: Record<string, [number, number]> = {leg: [0.032, 0.028], shin: [0.028, 0.023], arm: [0.027, 0.023], fore: [0.023, 0.019], bigU: [0.095, 0.08], bigF: [0.082, 0.062]};
-export function limbTex(kind: 'arm' | 'fore' | 'leg' | 'shin' | 'bigU' | 'bigF', len: number, skin = '#f2d6bd'): InkFill {
-  const [w, w1] = LIMB_W[kind];
+export function limbTex(kind: 'arm' | 'fore' | 'leg' | 'shin' | 'bigU' | 'bigF', len: number, skin = '#f2d6bd', wk = 1): InkFill {
+  const [bw, bw1] = LIMB_W[kind]; const w = bw * wk, w1 = bw1 * wk;
   const col = kind === 'bigU' || kind === 'bigF' ? skin : LIMB;
   const ps: Prim[] = [{t: [0, 0, 0, len, w, w1]}];
   if (kind === 'bigU') ps.push({e: [0.012, len * 0.45, 0.058, 0.08, 0]});   // biceps bulge
-  const t = primTex(`limb:${kind}:${len.toFixed(3)}:${col}`, ps, col, LIMB_INK, [-w, -w / 2, w + 0.06, len + w / 2]);
+  const t = primTex(`limb:${kind}:${len.toFixed(3)}:${col}:${wk}`, ps, col, LIMB_INK * Math.min(1, wk + 0.15), [-w, -w / 2, w + 0.06, len + w / 2]);
   if (kind === 'bigU') { // rolled cream sleeve over the shoulder end (drawn into the fill layer)
     const k2 = `limb:bigU:${len.toFixed(3)}:${col}:sleeve`;
     const f = t.fill; t.fill = mk(k2, f.w, f.h, f.ax, f.ay, 900, (g) => {
@@ -289,14 +320,14 @@ export function limbTex(kind: 'arm' | 'fore' | 'leg' | 'shin' | 'bigU' | 'bigF',
   return t;
 }
 export type HandK = 'fist' | 'open' | 'point' | 'thumb';
-export function handTex(kind: HandK, big = false, skin = '#f2d6bd'): InkFill {
-  const r = big ? 0.048 : 0.03, col = big ? skin : LIMB;
+export function handTex(kind: HandK, big = false, skin = '#f2d6bd', rk = 1): InkFill {
+  const r = (big ? 0.048 : 0.03) * rk, col = big ? skin : LIMB;
   const ps: Prim[] = [];
   if (kind === 'fist') ps.push({c: [0, 0.008, r]});
   if (kind === 'open') ps.push({e: [0, 0.018, r * 1.05, r * 1.3, 0]}, {e: [r * 0.95, 0.0, r * 0.38, r * 0.62, -0.7]});
   if (kind === 'point') ps.push({c: [0, 0.006, r]}, {k: [0, 0.01, 0, r + 0.05, r * 0.5]});
   if (kind === 'thumb') ps.push({c: [0, 0.008, r * 1.05]}, {k: [0, 0, 0, r + 0.035, r * 0.75]});
-  return primTex(`hand:${kind}:${big}:${col}`, ps, col, big ? 0.011 : LIMB_INK, [-r * 1.6, -r * 1.4, r * 1.6, r * 1.6 + 0.06]);
+  return primTex(`hand:${kind}:${big}:${col}:${rk}`, ps, col, big ? 0.011 : LIMB_INK, [-r * 1.6, -r * 1.4, r * 1.6, r * 1.6 + 0.06]);
 }
 /** shoe at the ankle; side view points to +x. SHAPE: a wedge - square heel, tapered toe that tips up (was an ellipse) */
 export function footTex(view: View, col: string, small = false): InkFill {
@@ -444,10 +475,29 @@ export function bodyTex(who: Who, view: View): PartTex {
       else if (side) sus(0.0, 0.07);
       else { sus(-0.1, -0.085); sus(0.1, 0.085); for (const x of [-0.085, 0.085]) { g.beginPath(); g.arc(x, -0.12, 0.012, 0, 7); fillInk(g, '#f2e3c0', 0.004); } }
     }
+    if (back) { // v4: back-of-clothing detail so the back view is not a plain sack
+      if (L.outfit === 'suit') {
+        lineP([[0, bot - 0.085], [0, bot - 0.01]], 0.005, 'rgba(36,23,38,.5)');   // centre vent
+        for (const s of [-1, 1]) { g.beginPath(); g.rect(s * 0.075 - 0.04, -0.16, 0.08, 0.026); g.lineWidth = 0.005; g.strokeStyle = 'rgba(36,23,38,.55)'; g.stroke(); }  // flap pockets
+        lineP([[-0.14, top + 0.1], [0, top + 0.07], [0.14, top + 0.1]], 0.004, 'rgba(36,23,38,.35)');   // yoke seam
+      } else if (L.outfit === 'vest') {
+        lineP([[0, top + 0.06], [0, -0.075]], 0.005, 'rgba(36,23,38,.4)');
+        g.fillStyle = '#5a3a24'; g.fillRect(-0.11, -0.17, 0.22, 0.03); lineP([[-0.11, -0.17], [0.11, -0.17]], 0.005); lineP([[-0.11, -0.14], [0.11, -0.14]], 0.005);
+        g.beginPath(); g.rect(-0.016, -0.175, 0.032, 0.04); fillInk(g, '#e8c060', 0.005);   // back belt buckle
+      } else if (L.outfit === 'overalls') {
+        g.beginPath(); g.rect(-0.07, -0.1, 0.14, 0.1); g.setLineDash([0.008, 0.007]); g.lineWidth = 0.004; g.strokeStyle = '#e8c060'; g.stroke(); g.setLineDash([]);  // seat pocket
+        lineP([[0, -0.17], [0, bot]], 0.005, 'rgba(36,23,38,.45)');
+      } else if (L.outfit === 'dress') {
+        lineP([[0, top + 0.05], [0, -0.19]], 0.005, 'rgba(36,23,38,.45)');   // zipper
+        for (let y = top + 0.08; y < -0.2; y += 0.025) lineP([[-0.008, y], [0.008, y]], 0.0035, 'rgba(36,23,38,.4)');
+      } else if (L.outfit === 'kid') {
+        g.beginPath(); g.rect(-0.055, -0.09, 0.11, 0.08); g.setLineDash([0.008, 0.007]); g.lineWidth = 0.004; g.strokeStyle = '#e8c060'; g.stroke(); g.setLineDash([]);
+      }
+    }
     if (L.scarf) { g.beginPath(); g.moveTo(-0.5, top + 0.05); g.lineTo(0.5, top + 0.05); g.lineTo(0.5, top + 0.13); g.lineTo(-0.5, top + 0.13); g.closePath(); g.fillStyle = L.scarf; g.fill(); g.lineWidth = 0.006; g.strokeStyle = INK; g.stroke();
       if (L.scarfDots) { g.fillStyle = L.scarfDots; for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(-0.24 + i * 0.08, top + 0.09, 0.009, 0, 7); g.fill(); } } }
     g.restore();
-    celBand(g, P, 0.035, -0.02);
+    toneBands(g, P, 'coat'); glintEdge(g, P);   // Alex Blok 2.5+2.7
     g.beginPath(); P(); inkS(g);
   });
 }
@@ -496,16 +546,33 @@ function hairFront2(g: G, L: Look, rx: number, ry: number) {
   }
   g.closePath();
 }
-/** side view: hair covers top + back (face points +x); back view: hair covers everything but the nape */
+/** side view: hair covers top + back (face points +x); back view: readable back of head (v4) -
+ *  hair mass with a shaped hairline + nape point, strand strokes, bun/bob per identity, no face. */
 function hairSideBack(g: G, L: Look, rx: number, ry: number, view: View) {
+  const lum = parseInt(L.hair.slice(1, 3), 16) * 0.3 + parseInt(L.hair.slice(3, 5), 16) * 0.59 + parseInt(L.hair.slice(5, 7), 16) * 0.11;
+  const strand = lum > 110 ? 'rgba(36,23,38,.38)' : 'rgba(255,244,230,.20)';
   const P = () => {
     if (view === 'back') {
-      if (L.hairStyle === 'bob' || L.hairStyle === 'wave') { g.moveTo(-rx * 1.14, ry * 0.5); g.ellipse(0, -ry * 0.08, rx * 1.12, ry * 1.04, 0, Math.PI * 0.85, Math.PI * 2.15); g.lineTo(rx * 0.5, ry * 0.42); g.lineTo(0, ry * 0.56); g.lineTo(-rx * 0.5, ry * 0.42); g.closePath(); }
-      else { // FACES: RC back of head = white ball under a dark hair CAP: lower edge at ear height with a pointed nape, crown whorl
-        const lo = L.hat ? 0.36 : 0.4;   // rounded hairline below the equator, short point at the nape (no up-notch -> no "mask")
-        g.moveTo(-rx * 1.0, ry * lo); g.ellipse(0, -ry * 0.04, rx * 1.04, ry * 1.0, 0, Math.PI * 0.97, Math.PI * 2.03);
-        g.quadraticCurveTo(rx * 0.6, ry * (lo + 0.24), rx * 0.12, ry * (lo + 0.3)); g.lineTo(0, ry * (lo + 0.38)); g.lineTo(-rx * 0.12, ry * (lo + 0.3));
-        g.quadraticCurveTo(-rx * 0.6, ry * (lo + 0.24), -rx * 1.0, ry * lo); }
+      if (L.hairStyle === 'bob' || L.hairStyle === 'wave') {
+        // bob/wave from behind: full hair mass to jaw level, scalloped hem
+        g.moveTo(-rx * 1.1, ry * 0.34); g.ellipse(0, -ry * 0.06, rx * 1.1, ry * 1.03, 0, Math.PI * 0.92, Math.PI * 2.08);
+        g.quadraticCurveTo(rx * 0.92, ry * 0.62, rx * 0.55, ry * 0.5); g.quadraticCurveTo(rx * 0.3, ry * 0.68, 0, ry * 0.54);
+        g.quadraticCurveTo(-rx * 0.3, ry * 0.68, -rx * 0.55, ry * 0.5); g.quadraticCurveTo(-rx * 0.92, ry * 0.62, -rx * 1.1, ry * 0.34);
+      } else if (L.hairStyle === 'bun') {
+        // swept up into the bun: hairline high at the nape, strands converge upward (bun drawn after, headTex)
+        g.moveTo(-rx * 1.0, ry * 0.1); g.ellipse(0, -ry * 0.08, rx * 1.04, ry * 1.0, 0, Math.PI * 0.96, Math.PI * 2.04);
+        g.quadraticCurveTo(rx * 0.7, ry * 0.42, rx * 0.18, ry * 0.34); g.lineTo(0, ry * 0.46); g.lineTo(-rx * 0.18, ry * 0.34);
+        g.quadraticCurveTo(-rx * 0.7, ry * 0.42, -rx * 1.0, ry * 0.1);
+      } else {
+        // short hair from behind: sides end above the ears, hairline curves down to a nape point;
+        // white nape/jaw shows below - reads as back of head, not a grey mask (v4)
+        const lo = L.hat ? 0.3 : 0.34;
+        g.moveTo(-rx * 1.02, ry * 0.02); g.ellipse(0, -ry * 0.06, rx * 1.05, ry * 1.01, 0, Math.PI * 0.95, Math.PI * 2.05);
+        g.quadraticCurveTo(rx * 0.98, ry * lo, rx * 0.62, ry * (lo + 0.2));
+        g.quadraticCurveTo(rx * 0.3, ry * (lo + 0.34), 0, ry * (lo + 0.44));
+        g.quadraticCurveTo(-rx * 0.3, ry * (lo + 0.34), -rx * 0.62, ry * (lo + 0.2));
+        g.quadraticCurveTo(-rx * 0.98, ry * lo, -rx * 1.02, ry * 0.02);
+      }
     } else {
       const long = L.hairStyle === 'bob' || L.hairStyle === 'wave';
       g.moveTo(rx * 0.55, -ry * 0.82);
@@ -519,8 +586,18 @@ function hairSideBack(g: G, L: Look, rx: number, ry: number, view: View) {
     g.closePath();
   };
   g.beginPath(); P(); g.fillStyle = L.hair; g.fill(); celBand(g, P, 0.03, 0.02, '#c9bccc'); g.beginPath(); P(); inkS(g);
+  if (view === 'back') {
+    // strand strokes following the skull + crown whorl: the cue that this is hair, not a flat cap
+    const bun = L.hairStyle === 'bun', long = L.hairStyle === 'bob' || L.hairStyle === 'wave';
+    for (const s of [-0.72, -0.4, 0.4, 0.72]) {
+      brush(g, [rx * s * 0.55, -ry * 0.88], [rx * s * 1.02, -ry * 0.25],
+        [rx * s * (bun ? 0.45 : 0.82), ry * (bun ? 0.28 : long ? 0.42 : 0.5)], 0.002, 0.008, 0.001, strand);
+    }
+    brush(g, [rx * 0.06, -ry * 0.8], [-rx * 0.16, -ry * 0.62], [-rx * 0.06, -ry * 0.42], 0.002, 0.007, 0.001, strand);   // whorl
+    if (bun) for (const s of [-1, 1]) brush(g, [rx * s * 0.5, ry * 0.3], [rx * s * 0.42, -ry * 0.3], [rx * s * 0.14, -ry * 0.92], 0.002, 0.007, 0.001, strand);
+    return;
+  }
   g.lineWidth = 0.0055; g.strokeStyle = 'rgba(36,23,38,.5)';
-  if (view === 'back') { brush(g, [rx * 0.05, -ry * 0.75], [-rx * 0.2, -ry * 0.55], [-rx * 0.1, -ry * 0.3], 0.002, 0.008, 0.001, 'rgba(255,255,255,.22)'); return; }   // FACES: parting/whorl highlight
   g.beginPath(); g.moveTo(-rx * 0.2, -ry * 0.8); g.quadraticCurveTo(-rx * 0.7, -ry * 0.6, -rx * 0.8, -ry * 0.1); g.stroke();
 }
 export function headTex(who: Who, view: View): PartTex {
@@ -532,13 +609,25 @@ export function headTex(who: Who, view: View): PartTex {
     const hp = headPts(who, view, rx, ry), P = () => poly(g, hp);
     inkUnder(g, P);
     g.beginPath(); P(); g.fillStyle = FACE; g.fill();   // FACES: near-white ball for everybody
-    celBand(g, P, 0.03, -0.035, '#ebe7ee');               // FACES: barely-there cel band (RC faces stay white)
+    softCrescent(g, P, rx);                               // Alex Blok 2.4: soft lilac crescent ~1/5 of face width, drawn INTO the figure (face stays white in any light)
     g.beginPath(); P(); inkS(g);
     if (view === 'front') hairFront(g, L, rx, ry);
     else hairSideBack(g, L, rx, ry, view);
     if (view === 'side') { g.beginPath(); ell(g, -rx * 0.18, ry * 0.12, 0.03 * k, 0.042 * k); fillInk(g, L.skin, 0.009); g.beginPath(); g.arc(-rx * 0.18, ry * 0.12, 0.016 * k, -1.2, 1.2); g.lineWidth = 0.005; g.stroke(); }
-    if (view === 'back' && L.hairStyle !== 'bob' && L.hairStyle !== 'wave') for (const sx of [-1, 1]) { g.beginPath(); ell(g, sx * rx * 1.0, ry * 0.12, 0.028 * k, 0.04 * k); fillInk(g, FACE, 0.009); }   // FACES: ears = "back of the head" cue
-    if (view === 'back') { g.beginPath(); g.moveTo(-0.05, ry * 0.86); g.quadraticCurveTo(0, ry * 0.68, 0.05, ry * 0.75); g.lineWidth = 0.005; g.strokeStyle = 'rgba(36,23,38,.4)'; g.stroke(); }
+    if (view === 'back') {
+      // v4: small ears at the hairline sides + skin nape/neck below the hair point, no face
+      if (L.hairStyle !== 'bob' && L.hairStyle !== 'wave') for (const sx of [-1, 1]) {
+        g.beginPath(); ell(g, sx * rx * 0.97, ry * 0.16, 0.02 * k, 0.032 * k); fillInk(g, L.skin, 0.008);
+        g.beginPath(); g.arc(sx * rx * 0.97, ry * 0.16, 0.011 * k, sx > 0 ? -1.2 : Math.PI - 1.2, sx > 0 ? 1.2 : Math.PI + 1.2);
+        g.lineWidth = 0.004; g.strokeStyle = 'rgba(36,23,38,.45)'; g.stroke();
+      }
+      g.beginPath(); g.moveTo(-rx * 0.13, ry * 0.6); g.lineTo(rx * 0.13, ry * 0.6); g.lineTo(rx * 0.17, ry * 0.98); g.lineTo(-rx * 0.17, ry * 0.98); g.closePath();
+      g.fillStyle = '#dfc0a4'; g.fill(); g.lineWidth = 0.005; g.strokeStyle = INK;
+      g.beginPath(); g.moveTo(-rx * 0.13, ry * 0.64); g.lineTo(-rx * 0.17, ry * 0.98); g.moveTo(rx * 0.13, ry * 0.64); g.lineTo(rx * 0.17, ry * 0.98); g.stroke();
+      if (L.hairStyle === 'bun') { g.beginPath(); g.arc(0, -ry * 1.0, 0.078 * k, 0, 7); fillInk(g, L.hair);
+        g.beginPath(); g.arc(0, -ry * 1.0, 0.046 * k, 0.5, 2.6); g.lineWidth = 0.005; g.strokeStyle = 'rgba(36,23,38,.5)'; g.stroke();
+        g.beginPath(); g.arc(0, -ry * 1.0, 0.06 * k, 3.4, 5.6); g.stroke(); }
+    }
   });
 }
 /** hats: anchor = head centre (same frame as the head texture) */
@@ -549,7 +638,7 @@ export function hatTex(who: Who, view: View): PartTex | null {
   // SHAPE: hats sit askew (front: per-character tilt; side: brim snapped down at the front), brims are lenses with pointed,
   // up-turned tips (was flat ellipses), crowns are tapered with a pinch (was rounded domes)
   const tilt = view === 'side' ? (L.hat === 'cloche' ? 0.04 : 0.07) : view === 'back' ? -SHAPES[who].tilt : SHAPES[who].tilt;
-  return mk(`hat:${who}:${view}`, rx * 3.2, ry * 2.6, rx * 1.6, ry * 1.85, 1100, (g) => {
+  return mk(`hat:${who}:${view}`, rx * 3.2, ry * 3.1, rx * 1.6, ry * 2.1, 1100, (g) => {
     const by = L.hat === 'cloche' ? by0 - 0.025 : L.hat === 'cap' ? by0 + 0.01 : by0;
     g.translate(0, by); g.rotate(tilt); g.translate(0, -by);
     /** brim lens: pointed tips lifted by `up`; half = front (lower) half only */
@@ -559,29 +648,31 @@ export function hatTex(who: Who, view: View): PartTex | null {
       g.quadraticCurveTo(cx, by + th * 2.1, cx - hw, by - up); g.closePath(); fillInk(g, col);
     };
     if (L.hat === 'fedora') {
-      lens(sd * 0.03, rx * 1.42, 0.036, 0.03, false);
-      const C = () => { g.moveTo(-rx * 0.78, by); g.lineTo(-rx * 0.68, by - 0.15); g.quadraticCurveTo(-rx * 0.56, by - 0.205, -rx * 0.22, by - 0.19); g.lineTo(-rx * 0.02, by - 0.155);
-        g.lineTo(rx * 0.2, by - 0.195); g.quadraticCurveTo(rx * 0.58, by - 0.205, rx * 0.7, by - 0.15); g.lineTo(rx * 0.8, by); g.closePath(); };
+      lens(sd * 0.03, rx * 1.27, 0.034, 0.034, false);
+      const C = () => { g.moveTo(-rx * 0.76, by); g.lineTo(-rx * 0.64, by - 0.19); g.quadraticCurveTo(-rx * 0.52, by - 0.255, -rx * 0.2, by - 0.235); g.lineTo(-rx * 0.02, by - 0.195);
+        g.lineTo(rx * 0.18, by - 0.24); g.quadraticCurveTo(rx * 0.54, by - 0.255, rx * 0.66, by - 0.19); g.lineTo(rx * 0.78, by); g.closePath(); };
       inkUnder(g, C, 0.6);
-      g.beginPath(); C(); g.fillStyle = col; g.fill(); celBand(g, C, 0.04, 0.0, '#c8bccf');
+      g.beginPath(); C(); g.fillStyle = col; g.fill(); toneBands(g, C, 'hat'); glintEdge(g, C);
       g.save(); g.beginPath(); C(); g.clip(); g.fillStyle = band; g.beginPath(); g.moveTo(-rx, by - 0.05); g.lineTo(rx, by - 0.058); g.lineTo(rx, by - 0.008); g.lineTo(-rx, by - 0.008); g.closePath(); g.fill(); g.restore();
       g.beginPath(); C(); inkS(g);
-      brush(g, [-rx * 0.12, by - 0.17], [-rx * 0.06, by - 0.13], [-rx * 0.02, by - 0.11], 0.002, 0.007, 0.001);
-      lens(sd * 0.03, rx * 1.42, 0.036, 0.03, true);
+      brush(g, [-rx * 0.12, by - 0.215], [-rx * 0.06, by - 0.17], [-rx * 0.02, by - 0.14], 0.002, 0.007, 0.001);
+      lens(sd * 0.03, rx * 1.27, 0.034, 0.034, true);
     } else if (L.hat === 'boater') {
-      lens(sd * 0.02, rx * 1.34, 0.032, 0.012, false);
-      const C = () => { g.moveTo(-rx * 0.74, by); g.lineTo(-rx * 0.66, by - 0.125); g.lineTo(rx * 0.66, by - 0.125); g.lineTo(rx * 0.74, by); g.closePath(); };
+      lens(sd * 0.02, rx * 1.2, 0.03, 0.016, false);
+      const C = () => { g.moveTo(-rx * 0.72, by); g.lineTo(-rx * 0.63, by - 0.165); g.lineTo(rx * 0.63, by - 0.165); g.lineTo(rx * 0.72, by); g.closePath(); };
       inkUnder(g, C, 0.6);
-      g.beginPath(); C(); g.fillStyle = col; g.fill(); g.save(); g.beginPath(); C(); g.clip(); g.fillStyle = band; g.fillRect(-rx, by - 0.062, rx * 2, 0.042);
-      g.lineWidth = 0.004; g.strokeStyle = 'rgba(122,59,34,.45)'; for (let x = -rx * 0.7; x < rx * 0.7; x += 0.02) { g.beginPath(); g.moveTo(x, by - 0.125); g.lineTo(x + 0.01, by - 0.062); g.stroke(); } g.restore();
-      g.beginPath(); C(); inkS(g); g.beginPath(); ell(g, 0, by - 0.125, rx * 0.66, 0.026); fillInk(g, col);
-      lens(sd * 0.02, rx * 1.34, 0.032, 0.012, true);
+      g.beginPath(); C(); g.fillStyle = col; g.fill(); toneBands(g, C, 'hat'); glintEdge(g, C);
+      g.save(); g.beginPath(); C(); g.clip(); g.fillStyle = band; g.fillRect(-rx, by - 0.07, rx * 2, 0.046);
+      g.lineWidth = 0.004; g.strokeStyle = 'rgba(122,59,34,.45)'; for (let x = -rx * 0.66; x < rx * 0.66; x += 0.02) { g.beginPath(); g.moveTo(x, by - 0.165); g.lineTo(x + 0.012, by - 0.07); g.stroke(); } g.restore();
+      g.beginPath(); C(); inkS(g); g.beginPath(); ell(g, 0, by - 0.165, rx * 0.63, 0.03); fillInk(g, col);
+      g.beginPath(); ell(g, 0, by - 0.165, rx * 0.42, 0.019); g.lineWidth = 0.004; g.strokeStyle = 'rgba(122,59,34,.5)'; g.stroke();
+      lens(sd * 0.02, rx * 1.2, 0.03, 0.016, true);
     } else if (L.hat === 'cloche') {
       // bell pulled down on one side (asymmetric hem dipping toward the flower)
-      const C = () => { g.moveTo(-rx * 1.12, by + 0.05); g.bezierCurveTo(-rx * 1.2, by - 0.24, rx * 1.14, by - 0.22, rx * 1.14, by + 0.09); g.lineTo(rx * 1.22, by + 0.13);
-        g.quadraticCurveTo(rx * 0.3, by + 0.02, -rx * 1.0, by + 0.09); g.lineTo(-rx * 1.12, by + 0.05); g.closePath(); };
+      const C = () => { g.moveTo(-rx * 1.02, by + 0.05); g.bezierCurveTo(-rx * 1.08, by - 0.29, rx * 1.04, by - 0.27, rx * 1.04, by + 0.09); g.lineTo(rx * 1.1, by + 0.13);
+        g.quadraticCurveTo(rx * 0.3, by + 0.02, -rx * 0.92, by + 0.09); g.lineTo(-rx * 1.02, by + 0.05); g.closePath(); };
       inkUnder(g, C, 0.6);
-      g.beginPath(); C(); g.fillStyle = col; g.fill(); celBand(g, C, 0.04, 0.02, '#c8bccf');
+      g.beginPath(); C(); g.fillStyle = col; g.fill(); toneBands(g, C, 'hat'); glintEdge(g, C);
       g.save(); g.beginPath(); C(); g.clip(); g.beginPath(); g.moveTo(-rx * 1.2, by + 0.01); g.quadraticCurveTo(0, by - 0.06, rx * 1.2, by + 0.05); g.lineWidth = 0.035; g.strokeStyle = band; g.stroke(); g.restore();
       g.beginPath(); C(); inkS(g);
       const fx = sd ? -rx * 0.45 : rx * 0.62; // flower
@@ -589,18 +680,25 @@ export function hatTex(who: Who, view: View): PartTex | null {
       g.beginPath(); g.arc(fx, by - 0.04, 0.014, 0, 7); fillInk(g, '#f2b234', 0.005);
     } else if (L.hat === 'cap') {
       // crown puffs forward over a pointed peak (side) / a shield-shaped peak (front)
-      const C = sd ? () => { g.moveTo(-rx * 1.06, by + 0.02); g.bezierCurveTo(-rx * 1.2, by - 0.2, rx * 1.0, by - 0.23, rx * 1.22, by - 0.01); g.quadraticCurveTo(0, by + 0.05, -rx * 1.06, by + 0.02); g.closePath(); }
-        : () => { g.moveTo(-rx * 1.08, by + 0.02); g.bezierCurveTo(-rx * 1.24, by - 0.17, rx * 1.1, by - 0.21, rx * 1.14, by - 0.0); g.quadraticCurveTo(0, by + 0.05, -rx * 1.08, by + 0.02); g.closePath(); };
+      const C = sd ? () => { g.moveTo(-rx * 0.98, by + 0.02); g.bezierCurveTo(-rx * 1.08, by - 0.26, rx * 0.85, by - 0.3, rx * 1.08, by - 0.02); g.quadraticCurveTo(0, by + 0.05, -rx * 0.98, by + 0.02); g.closePath(); }
+        : () => { g.moveTo(-rx * 1.0, by + 0.02); g.bezierCurveTo(-rx * 1.1, by - 0.24, rx * 0.98, by - 0.28, rx * 1.04, by - 0.01); g.quadraticCurveTo(0, by + 0.05, -rx * 1.0, by + 0.02); g.closePath(); };
       inkUnder(g, C, 0.6);
-      g.beginPath(); C(); g.fillStyle = col; g.fill(); celBand(g, C, 0.04, 0.02, '#c8bccf');
+      g.beginPath(); C(); g.fillStyle = col; g.fill(); toneBands(g, C, 'hat'); glintEdge(g, C);
       g.save(); g.beginPath(); C(); g.clip(); g.lineWidth = 0.004; g.strokeStyle = 'rgba(36,23,38,.35)';
-      for (const a of [-0.6, -0.2, 0.2, 0.6]) { g.beginPath(); g.moveTo(sd * rx * 0.1, by - 0.13); g.lineTo(a * rx * 1.4, by + 0.03); g.stroke(); } g.restore();
+      for (const a of [-0.6, -0.2, 0.2, 0.6]) { g.beginPath(); g.moveTo(sd * rx * 0.1, by - 0.19); g.lineTo(a * rx * 1.3, by + 0.03); g.stroke(); } g.restore();
       g.beginPath(); C(); inkS(g);
-      g.beginPath(); g.arc(sd * rx * 0.1, by - 0.13, 0.016, 0, 7); fillInk(g, col, 0.006);
-      g.beginPath();
-      if (sd) { g.moveTo(rx * 0.2, by + 0.015); g.lineTo(rx * 1.5, by + 0.07); g.quadraticCurveTo(rx * 1.0, by + 0.075, rx * 0.25, by + 0.05); g.closePath(); }
-      else { g.moveTo(-rx * 0.8, by + 0.02); g.quadraticCurveTo(0, by - 0.005, rx * 0.8, by + 0.02); g.lineTo(rx * 0.66, by + 0.06); g.quadraticCurveTo(0, by + 0.09, -rx * 0.66, by + 0.06); g.closePath(); }
-      fillInk(g, col);
+      g.beginPath(); g.arc(sd * rx * 0.1, by - 0.19, 0.016, 0, 7); fillInk(g, col, 0.006);
+      if (view === 'back') {
+        // v4: from behind a cap has no peak - just the back strap + buckle over the hair
+        g.beginPath(); g.moveTo(-rx * 0.62, by + 0.015); g.quadraticCurveTo(0, by + 0.055, rx * 0.62, by + 0.015);
+        g.lineTo(rx * 0.62, by + 0.05); g.quadraticCurveTo(0, by + 0.09, -rx * 0.62, by + 0.05); g.closePath(); fillInk(g, col);
+        g.beginPath(); g.rect(-0.02, by + 0.03, 0.04, 0.032); fillInk(g, '#c8a040', 0.005);
+      } else {
+        g.beginPath();
+        if (sd) { g.moveTo(rx * 0.2, by + 0.015); g.lineTo(rx * 1.34, by + 0.065); g.quadraticCurveTo(rx * 0.92, by + 0.075, rx * 0.25, by + 0.05); g.closePath(); }
+        else { g.moveTo(-rx * 0.7, by + 0.02); g.quadraticCurveTo(0, by - 0.005, rx * 0.7, by + 0.02); g.lineTo(rx * 0.56, by + 0.055); g.quadraticCurveTo(0, by + 0.08, -rx * 0.56, by + 0.055); g.closePath(); }
+        fillInk(g, col);
+      }
     }
   });
 }
@@ -614,11 +712,11 @@ export type MouthK = 'line' | 'smile' | 'grin' | 'teeth' | 'frown' | 'smirk' | '
 // FACES: RC default = lidded deadpan eye + thick angled brow + small (10-15 % HW) asymmetric mouth; teeth grids only for rage / fake / grin
 export const EXPR: Record<Expr, {e: EyeK; b: BrowK; m: MouthK}> = {
   neutral: {e: 'lid', b: 'flat', m: 'line'}, happy: {e: 'happy', b: 'up', m: 'smile'}, fake: {e: 'wide', b: 'high', m: 'teeth'},
-  sad: {e: 'dot', b: 'worried', m: 'frown'}, smirk: {e: 'half', b: 'smirk', m: 'smirk'}, worried: {e: 'wide', b: 'worried', m: 'wavy'},
+  sad: {e: 'dot', b: 'worried', m: 'frown'}, smirk: {e: 'half', b: 'smirk', m: 'smirk'}, worried: {e: 'half', b: 'worried', m: 'wavy'},
   surprised: {e: 'wide', b: 'high', m: 'o'}, closed: {e: 'closed', b: 'flat', m: 'smile'}, wink: {e: 'wink', b: 'smirk', m: 'smirk'},
   angry: {e: 'lid', b: 'angry', m: 'frown'}, smug: {e: 'half', b: 'smirk', m: 'smile'}, tired: {e: 'tired', b: 'worried', m: 'pant'}, proud: {e: 'lid', b: 'up', m: 'smirk'},
   rage: {e: 'dot', b: 'angry', m: 'grit'}, grin: {e: 'wide', b: 'up', m: 'grin'}, shock: {e: 'wide', b: 'high', m: 'teeth'},
-  determined: {e: 'lid', b: 'angry', m: 'line'}, laugh: {e: 'happy', b: 'up', m: 'grin'}, blow: {e: 'half', b: 'flat', m: 'o'}, sleepy: {e: 'tired', b: 'flat', m: 'line'},
+  determined: {e: 'lid', b: 'angry', m: 'line'}, laugh: {e: 'happy', b: 'up', m: 'teeth'}, blow: {e: 'half', b: 'flat', m: 'o'}, sleepy: {e: 'tired', b: 'flat', m: 'line'},
 };
 export type Vis = 'M' | 'A' | 'E' | 'O';
 const EX = 0.075;   // eye half spacing
@@ -630,18 +728,18 @@ export function eyesTex(k: EyeK, q = 0): PartTex {
       const x = s * EX; let kk = k;
       if (k === 'wink') kk = s > 0 ? 'happy' : 'dot';
       g.beginPath();
-      if (kk === 'dot') { ell(g, x, 0, 0.019, 0.027); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(x - 0.006, -0.01, 0.0055, 0, 7); g.fillStyle = '#fff'; g.fill(); }
-      else if (kk === 'wide') { ell(g, x, 0, 0.034, 0.038); fillInk(g, '#fff', 0.008); g.beginPath(); g.arc(x + px, 0.004, 0.014, 0, 7); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(x + px - 0.004, -0.001, 0.004, 0, 7); g.fillStyle = '#fff'; g.fill(); }
+      if (kk === 'dot') { ell(g, x, 0, 0.0155, 0.022); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(x - 0.006, -0.01, 0.0055, 0, 7); g.fillStyle = '#fff'; g.fill(); }
+      else if (kk === 'wide') { ell(g, x, 0, 0.027, 0.031); fillInk(g, '#fff', 0.006); g.beginPath(); g.arc(x + px, 0.004, 0.011, 0, 7); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(x + px - 0.004, -0.001, 0.004, 0, 7); g.fillStyle = '#fff'; g.fill(); }
       else if (kk === 'lid') { // FACES: RC deadpan - tall black oval, flat upper lid cutting across the top third, lid bar tilts down toward the nose
         g.save(); g.beginPath(); g.moveTo(x - 0.05, -0.006 + s * 0.002); g.lineTo(x + 0.05, -0.006 - s * 0.002); g.lineTo(x + 0.05, 0.06); g.lineTo(x - 0.05, 0.06); g.closePath(); g.clip();
-        g.beginPath(); ell(g, x, 0.004, 0.0205, 0.03); g.fillStyle = INK; g.fill(); g.restore();
-        brush(g, [x - s * 0.031, -0.0075 - 0.0005], [x, -0.0075], [x + s * 0.031, -0.0055], 0.009, 0.0095, 0.004); }
+        g.beginPath(); ell(g, x, 0.004, 0.0165, 0.024); g.fillStyle = INK; g.fill(); g.restore();
+        brush(g, [x - s * 0.025, -0.006], [x, -0.006], [x + s * 0.025, -0.0045], 0.006, 0.0065, 0.0035); }
       else if (kk === 'happy') brush(g, [x - 0.026, 0.0075], [x, -0.0315], [x + 0.026, 0.0075], 0.004, 0.013, 0.004);   // SHAPE: tapered arcs
       else if (kk === 'closed') brush(g, [x - 0.0224, -0.003], [x, 0.027], [x + 0.0224, -0.003], 0.004, 0.012, 0.004);
       else if (kk === 'blink') { g.moveTo(x - 0.022, 0.004); g.quadraticCurveTo(x, 0.01, x + 0.022, 0.004); g.lineWidth = 0.01; g.strokeStyle = INK; g.stroke(); }
       else if (kk === 'half' || kk === 'tired') {
-        g.ellipse(x, 0, 0.02, 0.026, 0, 0, Math.PI); g.closePath(); g.fillStyle = INK; g.fill();
-        g.beginPath(); g.moveTo(x - 0.03, -0.001); g.lineTo(x + 0.03, -0.001); g.lineWidth = 0.009; g.strokeStyle = INK; g.stroke();
+        g.ellipse(x, 0, 0.0165, 0.021, 0, 0, Math.PI); g.closePath(); g.fillStyle = INK; g.fill();
+        g.beginPath(); g.moveTo(x - 0.024, -0.001); g.lineTo(x + 0.024, -0.001); g.lineWidth = 0.0065; g.strokeStyle = INK; g.stroke();
         if (kk === 'tired') { g.beginPath(); g.arc(x, 0.012, 0.026, Math.PI * 0.2, Math.PI * 0.8); g.lineWidth = 0.004; g.strokeStyle = 'rgba(36,23,38,.6)'; g.stroke(); }
       }
     }
@@ -649,23 +747,25 @@ export function eyesTex(k: EyeK, q = 0): PartTex {
 }
 /** SHAPE: brows are wedges - thick blunt inner end (24 mm), tapering to a point outside (was a uniform 15 mm stroke) */
 export function browsTex(k: BrowK): PartTex {
-  return mk(`brows3:${k}`, 0.36, 0.15, 0.18, 0.075, 1300, (g) => {
+  return mk(`brows4:${k}`, 0.36, 0.15, 0.18, 0.075, 1300, (g) => {
     for (const s of [-1, 1]) {
-      // FACES: RC brows are blunt dark slabs 4-6 % HW thick, ~23 % HW long, close to the eyes, always tilted
-      const i = s * 0.022, o = s * 0.134, W0 = 0.029, WM = 0.026, W1 = 0.011;
-      const b = (y0: number, cy: number, y1: number, w0 = W0) => brush(g, [i, y0], [(i + o) / 2, cy], [o, y1], w0, WM, W1);
-      if (k === 'flat') b(0.01, -0.004, -0.004);
-      else if (k === 'up') b(0.002, -0.026, -0.002);
-      else if (k === 'high') b(-0.016, -0.044, -0.018);
-      else if (k === 'worried') b(-0.024, -0.008, 0.012);
-      else if (k === 'angry') b(0.022, 0.002, -0.014, 0.028);
-      else if (k === 'smirk') { if (s > 0) b(-0.012, -0.042, -0.014); else b(0.012, 0.008, 0.004); }
+      // Alex Blok 2.8: ONE fixed brow shape for every face - flat bottom, highest just
+      // past the middle, blunt outer end; thinner/shorter than v2 so it no longer
+      // dominates. Expression moves/tilts the same shape, never redraws it.
+      const i = s * 0.026, o = s * 0.108, W0 = 0.016, WM = 0.015, W1 = 0.010;
+      const b = (y0: number, cy: number, y1: number) => brush(g, [i, y0], [s * 0.074, cy], [o, y1], W0, WM, W1);
+      if (k === 'flat') b(0.006, -0.003, 0.0);
+      else if (k === 'up') b(-0.002, -0.016, -0.004);
+      else if (k === 'high') b(-0.014, -0.030, -0.016);
+      else if (k === 'worried') b(-0.016, -0.006, 0.008);
+      else if (k === 'angry') b(0.014, -0.001, -0.008);
+      else if (k === 'smirk') { if (s > 0) b(-0.010, -0.026, -0.010); else b(0.006, -0.002, 0.002); }
     }
   });
 }
 export function mouthTex(m: MouthK, v: Vis): PartTex {
   return mk(`mouth2:${m}:${v}`, 0.28, 0.2, 0.14, 0.08, 1300, (g) => {
-    const L = 0.0095; g.strokeStyle = INK; g.lineWidth = L;
+    const L = 0.0075; g.strokeStyle = INK; g.lineWidth = L;
     const openD = (w: number, h: number, teeth = true) => { // open "D" mouth with tongue + top teeth
       const P = () => { g.moveTo(-w, -0.012); g.quadraticCurveTo(0, -0.022, w, -0.012); g.quadraticCurveTo(w * 0.95, h, 0, h); g.quadraticCurveTo(-w * 0.95, h, -w, -0.012); g.closePath(); };
       g.beginPath(); P(); g.fillStyle = '#6a1e2a'; g.fill();
@@ -699,11 +799,11 @@ export function mouthTex(m: MouthK, v: Vis): PartTex {
     }
     g.beginPath();
     // FACES: RC mouths are SMALL (10-15 % HW = 50-75 mm) and asymmetric - one corner higher / off-centre
-    if (m === 'line') brush(g, [-0.024, 0.005], [0.004, 0.008], [0.03, -0.005], 0.004, 0.0105, 0.005);
-    else if (m === 'smile') brush(g, [-0.03, -0.002], [0.0, 0.024], [0.036, -0.016], 0.004, 0.0115, 0.005);
-    else if (m === 'grin') openD(0.058, 0.065);
-    else if (m === 'frown') brush(g, [-0.03, 0.01], [-0.004, -0.012], [0.028, 0.018], 0.005, 0.011, 0.004);
-    else if (m === 'smirk') { brush(g, [-0.026, 0.008], [0.008, 0.014], [0.036, -0.012], 0.004, 0.0105, 0.006); g.beginPath(); g.moveTo(0.032, -0.02); g.quadraticCurveTo(0.043, -0.011, 0.038, -0.003); g.lineWidth = 0.0055; g.stroke(); }
+    if (m === 'line') brush(g, [-0.024, 0.005], [0.004, 0.008], [0.03, -0.005], 0.0035, 0.0075, 0.004);
+    else if (m === 'smile') brush(g, [-0.03, -0.002], [0.0, 0.024], [0.036, -0.016], 0.0035, 0.008, 0.004);
+    else if (m === 'grin') { teethBox(0.052, 0.04, 0); g.beginPath(); g.moveTo(-0.064, -0.014); g.quadraticCurveTo(-0.056, -0.002, -0.052, 0.0); g.moveTo(0.064, -0.014); g.quadraticCurveTo(0.056, -0.002, 0.052, 0.0); g.lineWidth = 0.0055; g.stroke(); }
+    else if (m === 'frown') brush(g, [-0.03, 0.01], [-0.004, -0.012], [0.028, 0.018], 0.004, 0.008, 0.0035);
+    else if (m === 'smirk') { brush(g, [-0.026, 0.008], [0.008, 0.014], [0.036, -0.012], 0.0035, 0.0075, 0.0045); g.beginPath(); g.moveTo(0.032, -0.02); g.quadraticCurveTo(0.043, -0.011, 0.038, -0.003); g.lineWidth = 0.0055; g.stroke(); }
     else if (m === 'o') { ell(g, 0.004, 0.008, 0.016, 0.021); g.fillStyle = '#6a1e2a'; g.fill(); inkS(g, L); }
     else if (m === 'wavy') { g.moveTo(-0.03, 0.006); for (let i = 1; i <= 5; i++) g.lineTo(-0.03 + i * 0.0125, (i % 2 ? -0.005 : 0.005) - i * 0.0015); g.lineWidth = 0.0075; g.stroke(); }
     else if (m === 'pant') { ell(g, 0, 0.012, 0.03, 0.026); g.fillStyle = '#6a1e2a'; g.fill(); g.save(); g.clip(); g.beginPath(); ell(g, 0, 0.034, 0.02, 0.014); g.fillStyle = '#e8737a'; g.fill(); g.restore(); g.beginPath(); ell(g, 0, 0.012, 0.03, 0.026); inkS(g, L); }
@@ -714,10 +814,22 @@ export function accTex(who: Who): PartTex {
   const L = LOOKS[who];
   return mk(`acc2:${who}`, 0.44, 0.32, 0.22, 0.16, 1200, (g) => {
     if (L.blush) { g.fillStyle = 'rgba(232,110,100,.14)'; for (const s of [-1, 1]) { g.beginPath(); ell(g, s * 0.128, 0.058, 0.03, 0.018); g.fill(); } }
-    if (L.mustache) { const P = () => { g.moveTo(0, 0.045); g.bezierCurveTo(-0.02, 0.03, -0.065, 0.03, -0.07, 0.065); g.quadraticCurveTo(-0.035, 0.062, 0, 0.07); g.quadraticCurveTo(0.035, 0.062, 0.07, 0.065); g.bezierCurveTo(0.065, 0.03, 0.02, 0.03, 0, 0.045); g.closePath(); };
+    if (L.mustache) { const P = () => { g.moveTo(0, 0.05); g.bezierCurveTo(-0.016, 0.04, -0.048, 0.04, -0.052, 0.062); g.quadraticCurveTo(-0.026, 0.06, 0, 0.066); g.quadraticCurveTo(0.026, 0.06, 0.052, 0.062); g.bezierCurveTo(0.048, 0.04, 0.016, 0.04, 0, 0.05); g.closePath(); };
       g.beginPath(); P(); fillInk(g, L.hair === '#dedbe4' ? '#bfbac6' : L.hair, 0.007); }
-    if (L.glasses) { for (const s of [-1, 1]) { g.beginPath(); g.arc(s * EX, 0.006, 0.043, 0, 7); g.lineWidth = 0.0075; g.strokeStyle = INK; g.stroke(); g.fillStyle = 'rgba(255,255,255,.12)'; g.fill(); }
-      g.beginPath(); g.moveTo(-EX + 0.043, 0.001); g.quadraticCurveTo(0, -0.011, EX - 0.043, 0.001); g.lineWidth = 0.0065; g.stroke(); }
+    if (L.glasses) { for (const s of [-1, 1]) { g.beginPath(); g.arc(s * EX, 0.006, 0.036, 0, 7); g.lineWidth = 0.0055; g.strokeStyle = INK; g.stroke(); g.fillStyle = 'rgba(255,255,255,.12)'; g.fill(); }
+      g.beginPath(); g.moveTo(-EX + 0.036, 0.001); g.quadraticCurveTo(0, -0.009, EX - 0.036, 0.001); g.lineWidth = 0.005; g.stroke(); }
+  });
+}
+
+/** Alex Blok 2.8: rage face goes purple from the chin up (drawn into the figure,
+ *  under eyes/brows/mouth so the marks stay readable). */
+export function rageTex(): PartTex {
+  return mk('rage-purple', 0.44, 0.4, 0.22, 0.2, 900, (g) => {
+    g.beginPath(); ell(g, 0, 0.02, 0.185, 0.19); g.clip();
+    const gr = g.createLinearGradient(0, -0.16, 0, 0.2);
+    gr.addColorStop(0, 'rgba(150,90,190,0)'); gr.addColorStop(0.4, 'rgba(150,90,190,.38)');
+    gr.addColorStop(1, 'rgba(130,70,180,.68)');
+    g.fillStyle = gr; g.fillRect(-0.22, -0.2, 0.44, 0.4);
   });
 }
 
