@@ -32,14 +32,42 @@ export type PersonP = {
    *  character's facing direction, +PI/2 = camera at its left side (profile facing screen-left),
    *  PI = behind, 3PI/2 = right side. The 2D figure morphs smoothly front->side->back->side->front
    *  (projected width, feature slide/compression, detail crossfade, arm/leg spacing + draw order)
-   *  so it reads as a 3D figure turning relative to camera, never edge-on, never billboard-facing. */
-  orbit?: number;
+   *  so it reads as a 3D figure turning relative to camera, never edge-on, never billboard-facing.
+   *  'auto': derive the angle every frame from camera position vs character position + `facing`
+   *  (see orbitAngleFromCamera) — the normal mode for real shots with a moving camera. */
+  orbit?: number | 'auto';
+  /** World facing direction, radians: 0 = facing +Z, +PI/2 = facing +X (east), PI = facing -Z,
+   *  -PI/2 = facing -X (west). Only used by orbit='auto'; animate it when the character turns. */
+  facing?: number;
 };
 /** pick the action for a local frame from a list of [startFrame, act, expr]; cross-fades over `fade` frames */
 export function seq(lf: number, list: [number, ActName, Expr?][], fade = 6): Pick<PersonP, 'act' | 'expr' | 'from' | 'k' | 'lf'> {
   let i = 0; while (i + 1 < list.length && list[i + 1][0] <= lf) i++;
   const [a, act, expr] = list[i], prev = i > 0 ? list[i - 1] : null;
   return {act, expr, lf: lf - a, from: prev ? {act: prev[1], expr: prev[2]} : undefined, k: prev ? cl((lf - a) / fade) : 1};
+}
+
+/** Relative orbit angle for orbit='auto': atan2(camX-x, camZ-z) - facing, wrapped to (-PI, PI].
+ *  0 = camera in front of the facing direction, +PI/2 = camera at the character's left,
+ *  +/-PI = behind, -PI/2 = at its right. Both a moving camera AND a turning character
+ *  change this angle, which is exactly what a real shot needs. */
+export function orbitAngleFromCamera(p: V3, facing: number, cam: THREE.Vector3): number {
+  let a = Math.atan2(cam.x - p[0], cam.z - p[2]) - facing;
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a <= -Math.PI) a += Math.PI * 2;
+  return a;
+}
+/** Front/side/back morph weights for an orbit angle (shared by render + audits). */
+export function orbitWeights(orb: number): {front: number; side: number; back: number} {
+  const oc = Math.cos(orb), os = Math.sin(orb);
+  const sideW = sm((Math.abs(os) - 0.58) / 0.34), frontBase = sm((oc + 0.28) / 0.56);
+  return {front: frontBase * (1 - sideW), back: (1 - frontBase) * (1 - sideW), side: sideW};
+}
+/** Dominant view for an orbit angle. Only used for discrete choices (hand texture, audit
+ *  view-change detection) — the pose itself is blended across views, see orbitPose. */
+export function orbitView(orb: number): View {
+  const W = orbitWeights(orb);
+  return W.side > 0.55 ? 'side' : W.back > W.front ? 'back' : 'front';
 }
 
 // ---------- math ----------
@@ -396,6 +424,38 @@ export function computePose(c: PersonP, f: number, view: View, dir: number, cam?
   return p;
 }
 
+/** ORBIT POSE: blend the front/side/back poses with the same weights W as the drawing morph,
+ *  instead of picking the nearest view discretely (that popped bend/walk by ~1.4 poseDelta in
+ *  1 frame at the ~50/130/230/310deg thresholds). Gaze contribution is scaled by
+ *  (front+back) = 1-W.side automatically, since the side pose carries no gaze turn.
+ *  Back mirroring: as W.back grows, left/right limbs swap (blended, not snapped) and screen
+ *  x/tilt/head-roll negate, so the character's right arm stays its right arm from behind
+ *  (point aims screen-left at 180deg). Skipped when a prop is anchored to the right arm
+ *  (basket) or both hands grip a world handle (hold): swapping would detach the prop. */
+export function orbitPose(c: PersonP, f: number, orb: number, dir: number, cam?: THREE.Vector3): Pose {
+  const W = orbitWeights(orb);
+  const parts = ([['front', W.front], ['side', W.side], ['back', W.back]] as [View, number][])
+    .filter(([, w]) => w > 0.0005)
+    .map(([v, w]) => ({v, w, pose: computePose(c, f, v, dir, cam)}));
+  // bend sign alignment: front/back bend tilts screen-left (+tilt/+hd) while side bend leans
+  // screen-right (-lean/-hd); blending them raw cancels at diagonals (character unbends at 45deg).
+  // Flip the front/back tilt+head-roll signs in orbit mode so the bend rotates one way around.
+  if (c.act === 'bend') for (const q of parts) if (q.v !== 'side') { q.pose.tilt = -q.pose.tilt; q.pose.hd = -q.pose.hd; }
+  let p = parts[0].pose, acc = parts[0].w;
+  for (const q of parts.slice(1)) { p = blend(p, q.pose, q.w / (acc + q.w)); acc += q.w; }
+  const dom = parts.reduce((a, b) => (b.w > a.w ? b : a)).pose;
+  p.expr = dom.expr; p.vis = dom.vis; p.blink = dom.blink; p.soot = dom.soot; p.emanata = dom.emanata;
+  p.hL = dom.hL; p.hR = dom.hR;
+  if (W.back > 0.0005 && !c.basket && !c.hold) {
+    const m: Pose = {...p, x: -p.x, tilt: -p.tilt, hd: -p.hd,
+      aL: p.aR, aR: p.aL, lL: p.lR, lR: p.lL, stL: p.stR, stR: p.stL, hL: p.hR, hR: p.hL};
+    p = blend(p, m, W.back);
+    p.expr = dom.expr; p.vis = dom.vis; p.blink = dom.blink; p.soot = dom.soot; p.emanata = dom.emanata;
+    if (W.back > 0.5) { p.hL = dom.hR; p.hR = dom.hL; }
+  }
+  return p;
+}
+
 const SEAT_HIP = 0.5;   // chair seat (street.tsx: top at 0.47) + cushion of the body sack
 
 // ---------- rendering ----------
@@ -409,18 +469,19 @@ const FAR = 0.74;
 /** FACES: heads + face layers take only FACE_LIT of the scene tint (RC faces stay white in every light) */
 const FACE_LIT = 0.2, WHITE = new THREE.Color('#ffffff');
 const isFace = (k: string) => /^(head|eyes|brows|mouth|acc)/.test(k);
-const tintOf = (m: THREE.MeshBasicMaterial, k: string) => { const far = k.endsWith('#far'); if (isFace(k)) m.color.copy(WHITE).lerp(TINT, FACE_LIT).multiplyScalar(far ? 0.93 : 1); else m.color.copy(TINT).multiplyScalar(far ? FAR : 1); };
+const tintOf = (m: THREE.MeshBasicMaterial, k: string) => { const fm = k.match(/#far(\d+)/), fk = fm ? Number(fm[1]) / 10 : 0;
+  if (isFace(k)) m.color.copy(WHITE).lerp(TINT, FACE_LIT).multiplyScalar(lerp(1, 0.93, fk)); else m.color.copy(TINT).multiplyScalar(lerp(1, FAR, fk)); };
 /** global light tint of all characters (mood: warm store -> blue night) */
 export function setCharTint(c: THREE.Color) { TINT.copy(c); mats.forEach((m, k) => tintOf(m, k)); }
-function mat(p: PartTex, far = false, op = 1) {
-  const ob = Math.round(op * 20) / 20;
-  const k = p.key + (far ? '#far' : '') + (ob < 1 ? `#op${ob}` : ''); let m = mats.get(k);
+function mat(p: PartTex, far: boolean | number = false, op = 1) {
+  const ob = Math.round(op * 20) / 20, fk = Math.round((far === true ? 1 : far === false ? 0 : far) * 10) / 10;
+  const k = p.key + (fk > 0 ? `#far${Math.round(fk * 10)}` : '') + (ob < 1 ? `#op${ob}` : ''); let m = mats.get(k);
   if (!m) { m = new THREE.MeshBasicMaterial({map: p.tex, alphaTest: ob < 1 ? 0.04 : 0.5, alphaToCoverage: ob >= 1, transparent: ob < 1, opacity: ob, depthWrite: ob >= 1, side: THREE.DoubleSide, toneMapped: !isFace(k)}); tintOf(m, k); mats.set(k, m); }
   return m;
 }
-const Part: React.FC<{p: PartTex; x?: number; y?: number; z?: number; sx?: number; sy?: number; far?: boolean; op?: number}> = ({p, x = 0, y = 0, z = 0, sx = 1, sy = 1, far, op = 1}) =>
+const Part: React.FC<{p: PartTex; x?: number; y?: number; z?: number; sx?: number; sy?: number; far?: boolean | number; op?: number}> = ({p, x = 0, y = 0, z = 0, sx = 1, sy = 1, far, op = 1}) =>
   op <= 0.02 ? null : <mesh geometry={unit} material={mat(p, far, op)} position={[(p.w / 2 - p.ax) * sx + x, (p.ay - p.h / 2) * sy + y, z]} scale={[p.w * sx, p.h * sy, 1]} layers={NOINK} />;
-const IF: React.FC<{t: InkFill; sy?: number; far?: boolean; z?: number; op?: number}> = ({t, sy = 1, far, z = 0, op = 1}) => <><Part p={t.ink} sy={sy} far={far} z={z} op={op} /><Part p={t.fill} sy={sy} far={far} z={z + 0.0015} op={op} /></>;
+const IF: React.FC<{t: InkFill; sy?: number; sx?: number; far?: boolean | number; z?: number; op?: number}> = ({t, sy = 1, sx = 1, far, z = 0, op = 1}) => <><Part p={t.ink} sy={sy} sx={sx} far={far} z={z} op={op} /><Part p={t.fill} sy={sy} sx={sx} far={far} z={z + 0.0015} op={op} /></>;
 
 const ZT: Record<View, {lL: number; lR: number; body: number; aL: number; aR: number; head: number}> = {
   front: {lL: 0, lR: 0.0004, body: 0.012, aL: 0.02, aR: 0.026, head: 0.036},
@@ -443,32 +504,45 @@ export const Character: React.FC<{c: PersonP; f: number; cam: THREE.Vector3; vel
   }
   if (view !== 'side' && c.dir === undefined) dir = 1;
   // ---- ORBIT morph: continuous angle -> weights for front/side/back drawings
-  const orb = c.orbit;
+  const orb = c.orbit === 'auto' ? orbitAngleFromCamera(c.p, c.facing ?? 0, cam) : c.orbit;
   const oc = orb === undefined ? 1 : Math.cos(orb), os = orb === undefined ? 0 : Math.sin(orb);
   // sharp-ish detail crossfade; silhouette width + feature slide carry the continuity (no ghosting)
-  const sideW = sm((Math.abs(os) - 0.58) / 0.34), frontBase = sm((oc + 0.28) / 0.56);
-  const W = {front: frontBase * (1 - sideW), back: (1 - frontBase) * (1 - sideW), side: sideW};
+  const W = orb === undefined ? {front: 1, back: 0, side: 0} : orbitWeights(orb);
   const sideSign = os >= 0 ? -1 : 1;   // profile facing direction on screen (front dir projected)
   if (orb !== undefined) { view = W.side > 0.55 ? 'side' : W.back > W.front ? 'back' : 'front'; dir = 1; }
-  const p = computePose(c, f, view, dir, cam);
-  const side = view === 'side', back = view === 'back', sg = side ? 1 : -1, Z = ZT[view];
+  const p = orb === undefined ? computePose(c, f, view, dir, cam) : orbitPose(c, f, orb, dir, cam);
+  const side = view === 'side', back = view === 'back', sg = side ? 1 : -1;
+  // draw-order z lerped by the same weights (no pop at view thresholds)
+  const Z = orb === undefined ? ZT[view] : {
+    lL: W.front * ZT.front.lL + W.side * ZT.side.lL + W.back * ZT.back.lL,
+    lR: W.front * ZT.front.lR + W.side * ZT.side.lR + W.back * ZT.back.lR,
+    body: ZT.front.body, head: ZT.front.head,
+    aL: W.front * ZT.front.aL + W.side * ZT.side.aL + W.back * ZT.back.aL,
+    aR: W.front * ZT.front.aR + W.side * ZT.side.aR + W.back * ZT.back.aR};
   // ---- textures (cached)
-  const thigh = limbTex('leg', TH, undefined, limbK), shin = limbTex('shin', SH, undefined, limbK), foot = footTex(side ? 'side' : 'front', L.shoe ?? '#2a1d1a', L.outfit === 'dress' || limbK < 0.9);
+  const thigh = limbTex('leg', TH, undefined, limbK), shin = limbTex('shin', SH, undefined, limbK);
+  const footFront = footTex('front', L.shoe ?? '#2a1d1a', L.outfit === 'dress' || limbK < 0.9);
+  const footSide = footTex('side', L.shoe ?? '#2a1d1a', L.outfit === 'dress' || limbK < 0.9);
   const ua = limbTex(big ? 'bigU' : 'arm', UA, FACE, limbK), fa = limbTex(big ? 'bigF' : 'fore', FA, FACE, limbK);
   const ex = EXPR[p.expr], eyeK = p.blink && ex.e !== 'closed' && ex.e !== 'happy' ? (ex.e === 'wink' ? 'wink' : 'blink') : ex.e;
   // ---- ground solve: the lower foot stays on the floor
   const drop = (l: Leg) => TH * (1 - l[3]) * Math.cos(l[0]) + SH * Math.cos(l[0] + l[1]) + SK.FH;
   const hipY = Math.max(drop(p.lL), drop(p.lR)) + p.y;
   const torsoRot = -p.lean + p.tilt;
-  const leg = (l: Leg, s: number, x: number, z: number, far: boolean, op = 1) => (
+  const leg = (l: Leg, s: number, x: number, z: number, far: boolean | number, op = 1) => (
     <group position={[x, 0, z]} rotation={[0, 0, s * l[0]]}>
       <IF t={thigh} sy={1 - l[3]} far={far} op={op} />
       <group position={[0, -TH * (1 - l[3]), 0]} rotation={[0, 0, s * l[1]]}>
         <IF t={shin} far={far} op={op} />
-        <group position={[0, -SH, 0]} rotation={[0, 0, -s * (l[0] + l[1]) + s * l[2]]}><IF t={foot} far={far} z={0.0002} op={op} /></group>
+        <group position={[0, -SH, 0]} rotation={[0, 0, -s * (l[0] + l[1]) + s * l[2]]}>
+          {orb === undefined
+            ? <IF t={side ? footSide : footFront} far={far} z={0.0002} op={op} />
+            : <>{W.side < 0.98 && <IF t={footFront} far={far} z={0.0002} op={op * (1 - W.side)} />}
+                {W.side > 0.02 && <IF t={footSide} sx={sideSign} far={far} z={0.0003} op={op * W.side} />}</>}
+        </group>
       </group>
     </group>);
-  const arm = (a: Arm, s: number, x: number, z: number, far: boolean, st: number, hand: HandK, basket: boolean, op = 1) => {
+  const arm = (a: Arm, s: number, x: number, z: number, far: boolean | number, st: number, hand: HandK, basket: boolean, op = 1) => {
     const ht = handTex(hand, big, FACE, Math.min(1, limbK + 0.1)), comp = -(torsoRot + s * (a[0] + a[1] + a[2]));
     return (
       <group position={[x, SK.SY * p.tsy * torsoK + p.sh, z]} rotation={[0, 0, s * a[0]]}>
@@ -495,8 +569,7 @@ export const Character: React.FC<{c: PersonP; f: number; cam: THREE.Vector3; vel
   const faceOp = orb === undefined ? (back ? 0 : 1) : cl((oc + 0.25) / 0.55);
   const faceX = orb === undefined ? (side ? 0.12 : 0.16) * turn * hk : -os * 0.145 * hk + p.turn * 0.03 * Math.max(oc, 0);
   const faceSx = orb === undefined ? hk * (1 - 0.22 * Math.min(1, Math.abs(turn))) : hk * (0.3 + 0.7 * Math.max(oc, 0));
-  const armZ = orb === undefined ? Z : {lL: Z.lL, lR: Z.lR, body: Z.body, head: Z.head,
-    aL: lerp(0.02, 0.002, W.back), aR: lerp(0.026, 0.005, W.back)};   // arms go behind the torso at the back
+  const armZ = Z;   // orbit: weighted Z puts arms behind the torso at the back, far arm behind at profile
   const farArmOp = orb === undefined ? 1 : 1 - 0.45 * W.side;
   const layer = (tex: (v: View) => PartTex | null, z: number, sx: number, sy = 1, y = 0, sideNorm = 1) => orb === undefined
     ? (tex(view) ? <Part p={tex(view)!} z={z} sx={sx} sy={sy} y={y} /> : null)
@@ -511,11 +584,11 @@ export const Character: React.FC<{c: PersonP; f: number; cam: THREE.Vector3; vel
       <mesh geometry={blobGeo} material={blobMat} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]} scale={[0.27 * S, 0.15 * S, 1]} />
       <group scale={[dir * S / Math.sqrt(p.sq), S * p.sq, S]}>
         <group position={[0, hipY, 0]}>
-          {leg(p.lL, orb === undefined ? sg : 1, hipx[0], Z.lL, side || W.side > 0.4, farArmOp)}
+          {leg(p.lL, orb === undefined ? sg : 1, hipx[0], Z.lL, orb === undefined ? side : W.side, farArmOp)}
           {leg(p.lR, 1, hipx[1], Z.lR, false)}
           <group position={[p.x, 0, 0]} rotation={[0, 0, torsoRot]}>
             {layer((v) => bodyTex(c.who, v), Z.body, projBody, p.tsy * torsoK, 0, 0.75)}
-            {arm(p.aL, orb === undefined ? sg : -1, shx[0], armZ.aL, side || W.side > 0.4, p.stL, p.hL, false, farArmOp)}
+            {arm(p.aL, orb === undefined ? sg : -1, shx[0], armZ.aL, orb === undefined ? side : W.side, p.stL, p.hL, false, farArmOp)}
             {arm(p.aR, 1, shx[1], armZ.aR, false, p.stR, p.hR, !!c.basket)}
             <group position={[0, SK.NECK * p.tsy * torsoK + p.sh * 0.6 + p.hy, Z.head]} rotation={[0, 0, p.hd]}>
               <group position={[0, SK.HC * hk, 0]}>
@@ -525,14 +598,17 @@ export const Character: React.FC<{c: PersonP; f: number; cam: THREE.Vector3; vel
                   {p.expr === 'rage' && <Part p={rageTex()} op={faceOp} z={0.0005} />}
                   <Part p={eyesTex(eyeK, p.look * 2.2)} op={faceOp} x={p.look * 0.024} y={-0.004} z={0.001} />
                   <Part p={browsTex(ex.b)} op={faceOp} x={p.look * 0.014} y={0.066 + p.brow} z={0.0015} />
-                  <Part p={mouthTex(ex.m, p.vis)} op={faceOp} x={p.look * 0.016 + (side ? 0.012 : 0)} y={-0.112} z={0.001} />
+                  <Part p={mouthTex(ex.m, p.vis)} op={faceOp} x={p.look * 0.016 + (orb === undefined ? (side ? 0.012 : 0) : 0.012 * W.side * sideSign)} y={-0.112} z={0.001} />
                   <Part p={accTex(c.who)} op={faceOp} z={0.002} />
                   {p.soot > 0 && <Part p={sootTex(p.soot >= 0.8 ? 'full' : 'half')} z={0.004} />}
                   {c.breath && [0, 1, 2].map((i) => { const age = (((f / 30) * 0.85 + i / 3) % 1 + 1) % 1, a = (1 - age) * Math.min(1, age / 0.12); if (a <= 0.02) return null; return <Part key={i} p={puffTex()} x={0.03 + 0.1 * age} y={-0.09 + 0.08 * age} z={0.01 + 0.08 * age} sx={0.5 + age} sy={0.5 + age} />; })}
                 </group>}
                 {layer((v) => hatTex(c.who, v), 0.006, projHead, 1, p.hat)}
                 {p.emanata > 0 && <Part p={emanataTex()} y={0.34} z={0.008} />}
-                {p.sweat > 0.5 && !back && <Part p={sweatTex()} x={rx * 0.92} y={ry * 0.45 - drip} z={0.008} />}
+                {p.sweat > 0.5 && (orb === undefined ? !back : faceOp > 0.02) &&
+                  <Part p={sweatTex()} op={orb === undefined ? 1 : faceOp}
+                    x={orb === undefined ? rx * 0.92 : faceX + rx * 0.92 * (0.3 + 0.7 * Math.max(oc, 0))}
+                    y={ry * 0.45 - drip} z={0.008} />}
               </group>
             </group>
           </group>

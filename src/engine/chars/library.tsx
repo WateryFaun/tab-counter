@@ -26,12 +26,16 @@ export type Build = 'tall-thin' | 'short-wide' | 'normal';
 export type Posture = 'upright' | 'hunched' | 'proud' | 'stiff' | 'worker';
 export type Identity = Partial<Look> & Pick<Look, 'outfit' | 'main' | 'second' | 'accent'>;
 
-// v2 proportions (ricks-clips-check fix): figure 4.1-4.4 head heights like the originals
-// (was ~2.7-3): smaller head, longer+narrower bean torso, longer legs, shorter thinner arms.
+// Proporsi terukur dari original (18 figur utuh, 13 video Rick's Clips): median tinggi total
+// 3,56 tinggi kepala dan torso 1,02 tinggi kepala. Angka lama 4-5 tinggi kepala SALAH dan
+// menghasilkan figur terlalu tinggi/kurus (normal lama 4,24 kepala, torso 1,93).
+// Default normal = varian V2 pilihan Watery: 3,29 tinggi kepala, torso 1,12.
+// tall-thin sedikit lebih tinggi/kurus dari V2 (~3,47 kepala, torso ~1,23);
+// short-wide mendekati V3 (~3,06 kepala, torso ~0,91). Jangan kejar band 4-5 lagi.
 const BUILDS: Record<Build, Partial<Look>> = {
-  'tall-thin': {scale: 1.09, wide: 0.66, headK: 0.68, belly: 0, torsoK: 1.3, legK: 1.45, armK: 0.86, limbK: 0.76},
-  'short-wide': {scale: 0.92, wide: 1.02, headK: 0.74, belly: 0.3, torsoK: 1.28, legK: 1.42, armK: 0.9, limbK: 0.82},
-  normal: {scale: 1, wide: 0.8, headK: 0.72, belly: 0.08, torsoK: 1.3, legK: 1.45, armK: 0.88, limbK: 0.78},
+  'tall-thin': {scale: 1.07, wide: 0.7, headK: 0.84, belly: 0, torsoK: 0.99, legK: 1.5, armK: 1.06, limbK: 0.68},
+  'short-wide': {scale: 0.94, wide: 0.88, headK: 0.95, belly: 0.24, torsoK: 0.85, legK: 1.55, armK: 1.15, limbK: 0.74},
+  normal: {scale: 1, wide: 0.82, headK: 0.88, belly: 0.08, torsoK: 0.95, legK: 1.5, armK: 1.1, limbK: 0.72},
 };
 // postur khas per karakter (Alex 2.8): act diam bawaan + seed fase alive yang beda
 const POSTURES: Record<Posture, {act: ActName; seed: number}> = {
@@ -61,18 +65,19 @@ export function registerIdentity(id: string, identity: Identity, build: Build = 
 export const LibraryCharacter: React.FC<{
   id: string; identity: Identity; build?: Build; posture?: Posture; head?: Partial<Shape>;
   p: [number, number, number]; f: number; cam: THREE.Vector3;
-  act?: ActName; expr?: Expr; view?: View | 'auto'; dir?: 1 | -1; orbit?: number;
+  act?: ActName; expr?: Expr; view?: View | 'auto'; dir?: 1 | -1; orbit?: number | 'auto'; facing?: number;
   gaze?: [number, number, number] | 'cam'; talk?: boolean; seed?: number; sweat?: boolean; emanata?: number; lf?: number;
-}> = ({id, identity, build = 'normal', posture = 'upright', head, p, f, cam, act, expr, view, dir, orbit, gaze, talk, seed, sweat, emanata, lf}) => {
+  sit?: boolean; from?: {act: ActName; expr?: Expr}; k?: number;
+}> = ({id, identity, build = 'normal', posture = 'upright', head, p, f, cam, act, expr, view, dir, orbit, facing, gaze, talk, seed, sweat, emanata, lf, sit, from, k}) => {
   const who = registerIdentity(id, identity, build, head) as never;
   const post = POSTURES[posture];
-  return <Character c={{who, p, act: act ?? post.act, expr, view, dir, orbit, gaze, talk, seed: seed ?? post.seed, sweat, emanata, lf: lf ?? 999}} f={f} cam={cam} />;
+  return <Character c={{who, p, act: act ?? post.act, expr, view, dir, orbit, facing, gaze, talk, seed: seed ?? post.seed, sweat, emanata, lf: lf ?? 999, sit, talk, from, k}} f={f} cam={cam} />;
 };
 
 // ---- identitas siap pakai (tambah di sini per episode, figur dasarnya sama) ----
 export const PHINEAS: Identity = {   // mandor rel 1848: kemeja krem, overall denim, topi kerja, kumis
   outfit: 'overalls', main: '#ece0c6', second: '#4f6f8f', accent: '#c8a040',
-  hat: 'cap', hatCol: '#6b4a2f', hair: '#3a2a1a', mustache: true, wide: 0.86, belly: 0.1,
+  hat: 'cap', hatCol: '#6b4a2f', hair: '#3a2a1a', mustache: true, belly: 0.1,
 };
 export const DOCTOR: Identity = {
   outfit: 'suit', main: '#33302e', second: '#f4ead6', accent: '#7a2f1c', pants: '#26221f',
