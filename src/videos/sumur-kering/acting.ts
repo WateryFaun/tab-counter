@@ -21,7 +21,7 @@ export function childActing(t: number): Acting {
 }
 // warga latar bergerak (kerumunan kecil halaman; >10 dinyatakan tidak dipakai)
 export const VILLAGERS: {p: V3; act: ActName; expr: Expr; facing: number; seed: number}[] = [
-  {p: [-3.4, 0, -1.9], act: 'walk', expr: 'neutral', facing: Math.PI / 2, seed: 3.1},
+  {p: [-3.1, 0, -0.9], act: 'walk', expr: 'neutral', facing: Math.PI / 2, seed: 3.1},
   {p: [3.9, 0, -0.6], act: 'idle', expr: 'happy', facing: -Math.PI / 2, seed: 5.7},
   {p: [-2.9, 0, 2.6], act: 'idle', expr: 'neutral', facing: 0.4, seed: 8.2},
 ];

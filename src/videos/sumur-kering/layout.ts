@@ -61,11 +61,11 @@ export const keyVisible = (t: number) => cl((t - 4.9) / 0.4);
 
 // kamera satu perjalanan kontinu dekat-lebar-dekat, subjek besar sebelum kata
 const CAM_POS: [number, V3][] = [
-  [0, [2.05, 2.0, 6.7]],      // dekat: mulut sumur+ember kering+penjaga besar
+  [0, [1.95, 1.95, 5.9]],      // dekat: mulut sumur+ember kering+penjaga besar
   [2.3, [1.1, 2.05, 6.3]],
-  [3.5, [-2.15, 3.05, 8.9]],     // lebar: sumur hero, rumah/pohon/bukit/matahari
+  [3.5, [-2.4, 3.3, 9.8]],     // lebar: sumur hero, rumah/pohon/bukit/matahari
   [4.5, [2.0, 1.95, 6.2]],     // dekat lagi ke ember basah sebelum "basah"
-  [5.7, [1.65, 1.85, 5.3]],    // kunci besar sebelum kata
+  [5.7, [1.55, 1.8, 4.7]],    // kunci besar sebelum kata
   [6.9, [1.2, 1.8, 5.5]],
   [7.7, [-0.9, 1.6, 5.4]],    // geser ke wajah anak sesudah bukti
   [9.6, [-1.5, 1.85, 6.2]],    // menjauh pelan, framing sumur mengulang hook
