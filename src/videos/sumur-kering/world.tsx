@@ -214,6 +214,26 @@ export const World: React.FC<{t: number}> = ({t}) => {
     {/* rumput foreground besar terpotong tepi (parallax) */}
     {fgGrass.map((g, i) => <mesh key={'fg' + i} material={m.leaf3} position={g.p} rotation={[0.15, 0, (i % 5 - 2) * 0.09]} scale={[0.13, 0.75 * g.s, 0.13]}>
       <coneGeometry args={[0.5, 1, 5]} /></mesh>)}
+
+    {/* ronde6: awan, pinus bukit, semak bunga, batu jalan, bercak tanah */}
+    {[[-6,7.5,-16,2.6],[3,8.6,-18,3.4],[8,6.8,-15,2.2]].map(([x,y,z,sc],i)=>(
+      <group key={'cl'+i} position={[x,y,z]}>
+        {[0,1,2].map(j=><mesh key={j} material={m.white} position={[(j-1)*sc*0.55,j%2*0.22,0]} scale={[sc,sc*0.34,sc*0.5]}><sphereGeometry args={[0.62,12,10]} /></mesh>)}
+      </group>))}
+    {[[-8,-13.5],[-5.5,-14.5],[5,-13],[7.5,-14],[0.5,-15.5]].map(([x,z],i)=>(
+      <group key={'pine'+i} position={[x,1.1,z]}>
+        <mesh material={m.leaf3} position={[0,0.9,0]} scale={[0.55,1.5,0.55]}><coneGeometry args={[0.62,1.6,8]} /></mesh>
+        <mesh material={m.woodDark} position={[0,-0.1,0]}><cylinderGeometry args={[0.07,0.09,0.5,6]} /></mesh>
+      </group>))}
+    {[[-2.6,2.9],[2.8,2.4],[-3.4,-0.8],[3.6,0.6],[-1.9,-2.5]].map(([x,z],i)=>(
+      <group key={'bush'+i} position={[x,0.28,z]}>
+        <mesh {...shadowed} material={i%2?m.leaf:m.leaf2} scale={[0.62,0.45,0.55]}><sphereGeometry args={[0.62,10,8]} /></mesh>
+        {[0,1,2,3].map(j=><mesh key={j} material={j%2?m.roof:m.white} position={[Math.cos(j*1.7)*0.3,0.22+((j*37)%10)/40,Math.sin(j*1.7)*0.28]} scale={0.07}><sphereGeometry args={[0.62,8,8]} /></mesh>)}
+      </group>))}
+    {[0,1,2,3,4].map(i=>(
+      <mesh key={'step'+i} receiveShadow material={m.stone} rotation={[-Math.PI/2,0,i*0.4]} position={[1.9-i*0.85,0.02,3.9-i*0.95]} scale={[0.55,0.42,1]}><circleGeometry args={[0.62,10]} /></mesh>))}
+    {[[-3,1.8,1.6],[3.2,-1.2,1.3],[0.5,-3.4,2.0]].map(([x,z,sc],i)=>(
+      <mesh key={'patch'+i} receiveShadow material={m.leaf3} rotation={[-Math.PI/2,0,0]} position={[x,0.004,z]} scale={[sc,sc*0.6,1]}><circleGeometry args={[0.62,16]} /></mesh>))}
     {/* bayangan kontak biru-ungu */}
     {[[0, 0, 2.7], [kp[0], kp[2], 1.0], [cp[0], cp[2], 0.8], [bp[0], bp[2], 0.85]].map(([x, z, s], i) => (
       <mesh key={'cs' + i} material={m.contact} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.015 + i * 0.001, z]} scale={[s, s * 0.62, 1]}>
