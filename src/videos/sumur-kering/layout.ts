@@ -63,7 +63,7 @@ export const keyVisible = (t: number) => cl((t - 4.9) / 0.4);
 const CAM_POS: [number, V3][] = [
   [0, [1.95, 1.95, 5.9]],      // dekat: mulut sumur+ember kering+penjaga besar
   [2.3, [1.1, 2.05, 6.3]],
-  [3.5, [-2.4, 3.3, 9.8]],     // lebar: sumur hero, rumah/pohon/bukit/matahari
+  [3.3, [-2.4, 3.3, 9.8]],     // lebar: sumur hero, rumah/pohon/bukit/matahari
   [4.5, [2.0, 1.95, 6.2]],     // dekat lagi ke ember basah sebelum "basah"
   [5.7, [1.55, 1.8, 4.7]],    // kunci besar sebelum kata
   [6.9, [1.2, 1.8, 5.5]],
@@ -72,7 +72,7 @@ const CAM_POS: [number, V3][] = [
 ];
 const CAM_LOOK: [number, V3][] = [
   [0, [0.45, 1.05, 0.45]], [2.3, [0.15, 1.05, 0.15]], [3.5, [0.25, 1.25, -0.4]],
-  [4.5, [0.3, 1.15, 0.4]], [5.7, [0.55, 1.3, 0.75]], [6.9, [0.4, 1.25, 0.8]], [7.7, [-1.05, 1.0, 1.2]],
+  [4.6, [0.3, 1.15, 0.4]], [5.7, [0.55, 1.3, 0.75]], [6.9, [0.4, 1.25, 0.8]], [7.7, [-1.05, 1.0, 1.2]],
   [9.6, [-0.4, 1.1, 0.6]],
 ];
 export const camAt = (t: number) => ({

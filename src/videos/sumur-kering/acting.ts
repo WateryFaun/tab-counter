@@ -8,8 +8,8 @@ export type Acting = {act: ActName; expr: Expr; gaze: V3; lf: number; emanata: n
 export function keeperActing(t: number): Acting {
   const b = bucketAt(t);
   if (t < 2.4) return {act: 'present', expr: t < 1.2 ? 'tired' : 'worried', gaze: b, lf: Math.floor(t * 30), emanata: 0, sweat: t > 0.8};
-  if (t < 4.3) return {act: 'bend', expr: 'worried', gaze: [0, 0.6, 0], lf: Math.floor((t - 2.4) * 30), emanata: 0};
-  if (t < 5.9) return {act: 'present', expr: 'surprised', gaze: b, lf: Math.floor((t - 4.3) * 30), emanata: 0.4};
+  if (t < 4.45) return {act: 'bend', expr: 'worried', gaze: [0, 0.6, 0], lf: Math.floor((t - 2.4) * 30), emanata: 0};
+  if (t < 5.9) return {act: 'present', expr: 'surprised', gaze: b, lf: Math.floor((t - 4.45) * 30), emanata: 0.4};
   return {act: 'point', expr: 'shock', gaze: b, lf: Math.floor((t - 5.9) * 30), emanata: 0.8};
 }
 // anak: mengikuti ember dengan mata -> terkejut sesudah kunci terlihat
@@ -17,7 +17,7 @@ export function childActing(t: number): Acting {
   const b = bucketAt(t);
   if (t < 4.3) return {act: 'lookSide', expr: 'neutral', gaze: b, lf: Math.floor(t * 30), emanata: 0};
   if (t < 6.1) return {act: 'present', expr: 'surprised', gaze: b, lf: Math.floor((t - 4.3) * 30), emanata: 0.3};
-  return {act: 'startle', expr: 'shock', gaze: b, lf: Math.floor((t - 6.1) * 30), emanata: 1};
+  return {act: 'startle', expr: t < 7.8 ? 'shock' : 'grin', gaze: b, lf: Math.floor((t - 6.1) * 30), emanata: 1};
 }
 // warga latar bergerak (kerumunan kecil halaman; >10 dinyatakan tidak dipakai)
 export const VILLAGERS: {p: V3; act: ActName; expr: Expr; facing: number; seed: number}[] = [
