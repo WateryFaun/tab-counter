@@ -2179,8 +2179,8 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     // kursi goyang
     const chair = new THREE.Group();
     chair.add(box(1.25, 0.16, 1.1, MAT.woodDark, 0, 0.92, 0));
-    for (const bx of [-0.5, -0.17, 0.17, 0.5]) chair.add(box(0.14, 1.05, 0.12, MAT.woodDark, bx, 1.5, 0.58));
-    chair.add(box(1.25, 0.16, 0.14, MAT.woodDark, 0, 2.02, 0.58));
+    for (const bx of [-0.5, -0.17, 0.17, 0.5]) chair.add(box(0.14, 1.05, 0.12, MAT.woodDark, bx, 1.5, -0.58));
+    chair.add(box(1.25, 0.16, 0.14, MAT.woodDark, 0, 2.02, -0.58));
     for (const sx of [-1, 1]) {
       const runner = tube([V3(sx * 0.58, 0.16, -0.85), V3(sx * 0.58, 0.02, 0), V3(sx * 0.58, 0.16, 0.9)], 0.06, MAT.woodDark);
       chair.add(runner);
