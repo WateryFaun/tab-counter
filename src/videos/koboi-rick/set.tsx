@@ -1,0 +1,12 @@
+import React from 'react';
+import * as THREE from 'three';
+import type {Tod} from '../../engine/look/look';
+import type {Stage} from './stage';
+export const AUDIO: {voice: string | null; bed: string | null} = {voice: null, bed: null};
+export const useSetData = () => ({} as any);
+type P = {d: any; f: number; st: Stage; cam: THREE.Vector3; vel: (THREE.Vector3 | null)[]; tod: Tod};
+export const terrainH = (_x: number, _z: number) => 0;
+export type WorldPlacement = {label: string; x: number; z: number; y: number; kind: 'clutter' | 'prop'};
+export const WORLD_PLACEMENTS: WorldPlacement[] = [];
+export const SetBefore: React.FC<P> = () => null;
+export const SetAfter: React.FC<P> = () => null;
