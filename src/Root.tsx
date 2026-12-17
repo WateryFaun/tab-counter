@@ -6,6 +6,7 @@ import {CharacterGaugeTest} from './engine/chars/gauge-test';
 import {OrbitTest720, OrbitAngles, ORBIT_FRAMES} from './engine/chars/orbit-test';
 import {SumurKering, TOTAL as SUMUR_TOTAL} from './videos/sumur-kering/SumurKering';
 import {KoboiRick, TOTAL as KOBOI_TOTAL} from './videos/koboi-rick/KoboiRick';
+import {DemaraFilm, DemaraPreview, TOTAL as DEMARA_TOTAL, PREVIEW_TOTAL as DEMARA_PREVIEW_TOTAL} from './videos/demara/Demara';
 export const Root = () => (<>
   <Composition id="Video" component={Video} durationInFrames={TOTAL} fps={30} width={1080} height={1920} />
   <Composition id="Preview" component={Video} durationInFrames={TOTAL} fps={30} width={540} height={960} />
@@ -16,4 +17,6 @@ export const Root = () => (<>
   <Composition id="OrbitAngles" component={OrbitAngles} durationInFrames={1} fps={30} width={1600} height={620} />
   <Composition id="SumurKering720" component={SumurKering} durationInFrames={SUMUR_TOTAL} fps={30} width={720} height={1280} />
   <Composition id="KoboiRick720" component={KoboiRick} durationInFrames={KOBOI_TOTAL} fps={30} width={720} height={1280} />
+  <Composition id="Demara720" component={DemaraFilm} durationInFrames={DEMARA_TOTAL} fps={30} width={720} height={1280} />
+  <Composition id="DemaraPreview720" component={DemaraPreview} durationInFrames={DEMARA_PREVIEW_TOTAL} fps={30} width={720} height={1280} />
 </>);
