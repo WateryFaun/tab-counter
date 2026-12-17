@@ -1859,17 +1859,47 @@ const CAMS: CamKey[][] = [
     { t: 3.6, pos: [15, 11, 38], look: [-4, 6, -30], fov: 58 },
     { t: 5.0, pos: [20, 16, 50], look: [-6, 7, -36], fov: 58 } ],
 ];
+// Kamera tegas tanpa ragu (review pemilik 2026-12-18): satu tujuan per gerak,
+// profil kecepatan trapesium satu lengkung (berangkat tegas, puncak/cruise di
+// tengah, melambat hanya saat tiba), hold singkat di tujuan, tanpa goyangan.
+// Key antara CAMS bukan tujuan: gerak melintasinya tanpa berhenti.
+type CamMove = { from: number; to: number; depart: number; arrive: number };
+const CAM_MOVES: CamMove[][] = [
+  [ { from: 0, to: 2, depart: 0, arrive: 2.65 } ],
+  [ { from: 0, to: 1, depart: 0, arrive: 0.95 }, { from: 1, to: 3, depart: 1.35, arrive: 2.15 } ],
+  [ { from: 0, to: 2, depart: 0, arrive: 2.8 }, { from: 2, to: 4, depart: 3.15, arrive: 4.95 } ],
+  [ { from: 0, to: 1, depart: 0, arrive: 1.0 }, { from: 1, to: 3, depart: 1.9, arrive: 2.75 } ],
+  [ { from: 0, to: 3, depart: 0, arrive: 3.55 } ],
+  [ { from: 0, to: 2, depart: 0, arrive: 1.85 }, { from: 2, to: 5, depart: 2.3, arrive: 4.7 } ],
+  [ { from: 0, to: 3, depart: 0, arrive: 4.3 } ],
+  [ { from: 0, to: 3, depart: 0, arrive: 2.7 } ],
+  [ { from: 0, to: 3, depart: 0, arrive: 2.55 } ],
+  [ { from: 0, to: 4, depart: 0, arrive: 3.9 } ],
+  [ { from: 0, to: 1, depart: 0, arrive: 1.1 }, { from: 1, to: 3, depart: 1.4, arrive: 4.2 } ],
+  [ { from: 0, to: 1, depart: 0, arrive: 1.2 }, { from: 2, to: 3, depart: 1.3, arrive: 2.55 }, { from: 4, to: 5, depart: 2.65, arrive: 3.9 } ],
+  [ { from: 0, to: 1, depart: 0, arrive: 1.4 }, { from: 1, to: 3, depart: 1.7, arrive: 4.4 } ],
+  [ { from: 0, to: 3, depart: 0, arrive: 4.85 } ],
+];
+function easeTrap(x: number): number {
+  const a = 0.18, d = 0.22, vmax = 1 / (1 - (a + d) / 2);
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  if (x < a) return vmax * x * x / (2 * a);
+  if (x < 1 - d) return vmax * (a / 2 + (x - a));
+  const y = 1 - x;
+  return 1 - vmax * y * y / (2 * d);
+}
 function camAt(t: number) {
   const { idx, lt } = shotAt(t);
-  const keys = CAMS[idx];
-  let i = 0;
-  while (i < keys.length - 2 && lt > keys[i + 1].t) i++;
-  const a = keys[i], b = keys[i + 1];
-  const u0 = clampM((lt - a.t) / Math.max(0.001, b.t - a.t));
-  const u = u0 * u0 * (3 - 2 * u0);
-  const pos = lerpV(a.pos, b.pos, u), look = lerpV(a.look, b.look, u);
-  pos[0] += 0.035 * Math.sin(t * 1.25); pos[1] += 0.016 * Math.sin(t * 1.05 + 1.3);
-  return { pos, look, fov: lerpN(a.fov, b.fov, u) };
+  const keys = CAMS[idx], moves = CAM_MOVES[idx];
+  let a = keys[moves[0].from], b = a, u = 0;
+  for (let i = 0; i < moves.length; i++) {
+    const mv = moves[i];
+    if (lt < mv.depart) { a = b = keys[i === 0 ? mv.from : moves[i - 1].to]; u = 0; break; }
+    if (lt <= mv.arrive) { a = keys[mv.from]; b = keys[mv.to]; u = easeTrap((lt - mv.depart) / Math.max(0.001, mv.arrive - mv.depart)); break; }
+    if (i === moves.length - 1) { a = b = keys[mv.to]; u = 0; }
+  }
+  return { pos: lerpV(a.pos, b.pos, u), look: lerpV(a.look, b.look, u), fov: lerpN(a.fov, b.fov, u) };
 }
 
 // ---------- cast per shot ----------
@@ -2472,22 +2502,22 @@ function renderFrame(gl: THREE.WebGLRenderer, t: number, camOverride?: CamKey) {
 
 // ---------- komponen: film penuh caption + preview momen kunci ----------
 const PREVIEW_SEGMENTS: { nama: string; start: number }[] = [
-  { nama: "shot1-hook", start: 0.4 },
-  { nama: "shot2-ijazah", start: 5.2 },
-  { nama: "shot3-naik-kapal", start: 15.8 },
-  { nama: "shot4-bangsal", start: 24.5 },
-  { nama: "shot5-buku", start: 31.2 },
-  { nama: "shot6-operasi", start: 39.0 },
-  { nama: "shot7-bangsal-sembuh", start: 43.4 },
-  { nama: "shot8-koran", start: 48.3 },
-  { nama: "shot9-ibu", start: 55.5 },
-  { nama: "shot10-telepon-cyr", start: 62.6 },
-  { nama: "shot11-borgol", start: 68.8 },
-  { nama: "shot12a-biarawan", start: 73.7 },
-  { nama: "shot12b-guru", start: 76.6 },
-  { nama: "shot12c-sipir", start: 79.2 },
-  { nama: "shot13-payoff-dek", start: 83.5 },
-  { nama: "shot14-sunset", start: 90.5 },
+  { nama: "shot1-hook", start: 0 },
+  { nama: "shot2-ijazah", start: 2.85 },
+  { nama: "shot3-naik-kapal", start: 10.86 },
+  { nama: "shot4-bangsal", start: 19.44 },
+  { nama: "shot5-buku", start: 27.79 },
+  { nama: "shot6-operasi", start: 35.33 },
+  { nama: "shot7-bangsal-sembuh", start: 42.53 },
+  { nama: "shot8-koran", start: 45.44 },
+  { nama: "shot9-ibu", start: 51.19 },
+  { nama: "shot10-telepon-cyr", start: 58.69 },
+  { nama: "shot11-borgol", start: 64.99 },
+  { nama: "shot12a-biarawan", start: 73.0 },
+  { nama: "shot12b-guru", start: 75.5 },
+  { nama: "shot12c-sipir", start: 78.05 },
+  { nama: "shot13-payoff-dek", start: 80.46 },
+  { nama: "shot14-sunset", start: 88.4 },
 ];
 export const PREVIEW_TOTAL = PREVIEW_SEGMENTS.length * 60;
 function previewTime(frame: number): number {
@@ -2504,16 +2534,22 @@ const Caption: React.FC<{ t: number }> = ({ t }) => (
 );
 const FilmFrame: React.FC<{ t: number }> = ({ t }) => {
   const ref = useRef<HTMLCanvasElement>(null);
+  const refPrev = useRef<HTMLCanvasElement>(null);
+  const { idx } = shotAt(t);
+  const boundary = idx > 0 ? SHOTS[idx].start : -1;
+  const alpha = boundary >= 0 && t - boundary < 0.25 ? Math.max(0, (t - boundary) / 0.25) : 1;
   useEffect(() => {
     const handle = delayRender("demara-frame", { timeoutInMilliseconds: 300000 });
     try {
+      if (alpha < 1 && refPrev.current) renderFrame(makeRenderer(refPrev.current, 720, 1280), boundary - 0.01);
       renderFrame(makeRenderer(ref.current!, 720, 1280), t);
       continueRender(handle);
     } catch (e) { cancelRender(e); }
   }, [t]);
   return (
     <div style={{ position: "relative", width: 720, height: 1280, background: "#10131c" }}>
-      <canvas ref={ref} width={720} height={1280} style={{ width: 720, height: 1280 }} />
+      {alpha < 1 && <canvas ref={refPrev} width={720} height={1280} style={{ position: "absolute", left: 0, top: 0, width: 720, height: 1280 }} />}
+      <canvas ref={ref} width={720} height={1280} style={{ position: "absolute", left: 0, top: 0, width: 720, height: 1280, opacity: alpha }} />
       <Caption t={t} />
     </div>
   );
