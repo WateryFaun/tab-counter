@@ -1180,171 +1180,170 @@ function porthole(x: number, y: number, z: number, r = 0.62): THREE.Group {
   glass.rotation.x = Math.PI / 2; g.add(glass);
   return g;
 }
+
 function opRoom(t: number, lampOn: number): THREE.Group {
+  // SKALA DUA LAPIS v2: interior manusia — plafon 3,2 m (1,7x karakter 1,89 m),
+  // pintu 2,3 m (1,22x), meja operasi panjang 2,2 m (1,16x) permukaan 1,42 m.
   const g = new THREE.Group();
-  const floor = box(22, 0.3, 20, MAT.tile, 0, -0.15, 0); g.add(floor);
-  const back = box(22, 8.5, 0.5, MAT.tealWall, 0, 4.25, -7.5); g.add(back);
-  for (const sx of [-1, 1]) g.add(box(0.5, 8.5, 20, MAT.tealWall, sx * 10.5, 4.25, 0));
-  g.add(box(22, 0.5, 20, MAT.creamWall, 0, 8.6, 0));
-  for (const bx of [-6.5, 0, 6.5]) g.add(box(1.1, 0.7, 19, MAT.iron, bx, 8.05, 0)); // balok langit
-  for (let i = 0; i < 5; i++) g.add(porthole(-7.6 + i * 3.8, 5.6, -7.2));
-  // tanda palang merah besar + papan OPERASI
-  const crossSign = box(2.3, 2.3, 0.18, MAT.white, -8.2, 3.4, -7.15); g.add(crossSign);
-  g.add(box(0.55, 1.7, 0.1, MAT.red, -8.2, 3.4, -7.0));
-  g.add(box(1.7, 0.55, 0.1, MAT.red, -8.2, 3.4, -7.0));
-  const opSign = signPlane("RUANG OPERASI", 6.4, "#0e4a52", "#ffffff");
-  opSign.position.set(3.4, 7.3, -7.18); g.add(opSign);
-  // lemari obat kaca berderet + botol warna (background hidup)
-  for (const cx of [-4.6, 7.8]) {
-    g.add(box(3.4, 5.6, 0.9, MAT.white, cx, 2.8, -6.8));
-    g.add(box(2.9, 4.6, 0.14, MAT.glass, cx, 3.1, -6.3));
-    for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++)
-      g.add(cyl(0.13, 0.13, 0.52, std({ color: ["#e54826", "#1663ff", "#14b84a", "#ffcf00", "#ff4f9a"][(r + i) % 5] }),
-        cx - 1.1 + i * 0.55, 1.45 + r * 1.15, -6.42, 10));
+  g.add(box(11, 0.3, 10, MAT.tile, 0, -0.15, 0));
+  g.add(box(11, 3.1, 0.4, MAT.tealWall, 0, 1.55, -4.6));
+  for (const sx of [-1, 1]) g.add(box(0.4, 3.1, 10, MAT.tealWall, sx * 5.3, 1.55, 0));
+  g.add(box(11, 0.3, 10, MAT.creamWall, 0, 3.25, 0));
+  for (const bx of [-3.4, 0, 3.4]) g.add(box(0.55, 0.32, 9.6, MAT.iron, bx, 2.95, 0));
+  for (let i = 0; i < 4; i++) g.add(porthole(-3.9 + i * 2.6, 2.25, -4.35, 0.42));
+  const crossSign = box(1.1, 1.1, 0.14, MAT.white, -4.35, 1.85, -4.35); g.add(crossSign);
+  g.add(box(0.28, 0.85, 0.08, MAT.red, -4.35, 1.85, -4.25));
+  g.add(box(0.85, 0.28, 0.08, MAT.red, -4.35, 1.85, -4.25));
+  const opSign = signPlane("RUANG OPERASI", 3.4, "#0e4a52", "#ffffff");
+  opSign.position.set(1.9, 2.72, -4.35); g.add(opSign);
+  for (const cx of [-2.7, 4.0]) { // lemari obat setinggi orang
+    g.add(box(1.7, 2.4, 0.55, MAT.white, cx, 1.2, -4.25));
+    g.add(box(1.45, 1.9, 0.1, MAT.glass, cx, 1.35, -3.95));
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++)
+      g.add(cyl(0.075, 0.075, 0.34, std({ color: ["#e54826", "#1663ff", "#14b84a", "#ffcf00", "#ff4f9a"][(r + i) % 5] }),
+        cx - 0.5 + i * 0.34, 0.75 + r * 0.62, -4.02, 10));
   }
-  // meja operasi tengah + alas + bantal (pasien di cast)
-  g.add(box(1.9, 0.28, 4.6, MAT.steel, 0, 1.28, 0));
-  g.add(box(1.7, 0.22, 4.4, std({ color: "#7fd4c9" }), 0, 1.52, 0));
-  g.add(box(1.15, 0.30, 0.85, MAT.white, 0, 1.72, -1.72));
-  for (const [lx, lz] of [[-0.8, -1.9], [0.8, -1.9], [-0.8, 1.9], [0.8, 1.9]] as const)
-    g.add(cyl(0.09, 0.11, 1.2, MAT.iron, lx, 0.6, lz, 10));
-  // LAMPU OPERASI raksasa di atas meja — satu-satunya glow kuat
-  g.add(cyl(0.14, 0.14, 3.4, MAT.iron, 0, 6.9, -0.4, 12));
-  const arm = cyl(0.11, 0.11, 2.6, MAT.iron, 0, 5.35, -0.4, 10);
-  arm.rotation.z = 0.5; g.add(arm);
-  const lampHead = cyl(1.55, 1.15, 0.55, MAT.white, 0, 4.55, 0.1, 30); g.add(lampHead);
-  const lampFace = cyl(1.38, 1.38, 0.12, lampOn > 0.5 ? MAT.lampGlow : std({ color: "#8a97a3" }), 0, 4.26, 0.1, 30);
-  g.add(lampFace);
+  // meja operasi skala pasien: panjang 2,2 lebar 1,05 permukaan 1,42
+  g.add(box(1.05, 0.18, 2.2, MAT.steel, 0, 1.16, 0));
+  g.add(box(0.95, 0.16, 2.05, std({ color: "#7fd4c9" }), 0, 1.33, 0));
+  g.add(box(0.65, 0.18, 0.45, MAT.white, 0, 1.48, -0.82));
+  for (const [lx, lz] of [[-0.42, -0.92], [0.42, -0.92], [-0.42, 0.92], [0.42, 0.92]] as const)
+    g.add(cyl(0.055, 0.07, 1.1, MAT.iron, lx, 0.55, lz, 10));
+  // lampu operasi dari plafon rendah, kepala di atas meja
+  g.add(cyl(0.07, 0.07, 0.65, MAT.iron, 0, 2.95, -0.2, 10));
+  const arm = cyl(0.055, 0.055, 1.15, MAT.iron, 0, 2.72, -0.05, 8);
+  arm.rotation.x = 0.55; g.add(arm);
+  g.add(cyl(0.85, 0.62, 0.34, MAT.white, 0, 2.55, 0.1, 28));
+  g.add(cyl(0.72, 0.72, 0.08, lampOn > 0.5 ? MAT.lampGlow : std({ color: "#8a97a3" }), 0, 2.38, 0.1, 28));
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2;
-    g.add(sph(0.21, lampOn > 0.5 ? MAT.lampGlow : MAT.steel, Math.cos(a) * 0.85, 4.18, 0.1 + Math.sin(a) * 0.85));
+    g.add(sph(0.11, lampOn > 0.5 ? MAT.lampGlow : MAT.steel, Math.cos(a) * 0.45, 2.34, 0.1 + Math.sin(a) * 0.45));
   }
-  if (lampOn > 0.03) { // kerucut cahaya ke meja, opacity ikut menyala
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(2.5, 2.9, 30, 1, true),
+  if (lampOn > 0.03) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(1.35, 1.05, 28, 1, true),
       new THREE.MeshBasicMaterial({ color: "#ffeeb8", transparent: true, opacity: 0.16 * lampOn, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-    cone.position.set(0, 2.85, 0.1); cone.castShadow = false; g.add(cone);
-    const pool = cyl(2.3, 2.3, 0.04, std({ color: "#fff3c4", transparent: true, opacity: 0.35 * lampOn, emissive: "#ffdf8a", emissiveIntensity: 0.9 }), 0, 1.66, 0.1, 30);
+    cone.position.set(0, 1.92, 0.1); cone.castShadow = false; g.add(cone);
+    const pool = cyl(1.15, 1.15, 0.03, std({ color: "#fff3c4", transparent: true, opacity: 0.35 * lampOn, emissive: "#ffdf8a", emissiveIntensity: 0.9 }), 0, 1.44, 0.1, 28);
     pool.castShadow = false; g.add(pool);
   }
-  // meja instrumen + alat berkilau, tiang infus + kantong, wastafel cuci tangan
-  g.add(box(1.7, 0.12, 1.05, MAT.steel, 2.75, 1.32, -0.9));
-  for (const [lx, lz] of [[2.05, -1.3], [3.45, -1.3], [2.05, -0.5], [3.45, -0.5]] as const)
-    g.add(cyl(0.05, 0.05, 1.3, MAT.iron, lx, 0.65, lz, 8));
+  g.add(box(1.05, 0.08, 0.65, MAT.steel, 1.85, 1.12, -0.7)); // meja instrumen
+  for (const [lx, lz] of [[1.42, -0.95], [2.28, -0.95], [1.42, -0.45], [2.28, -0.45]] as const)
+    g.add(cyl(0.035, 0.035, 1.1, MAT.iron, lx, 0.55, lz, 8));
   for (let i = 0; i < 5; i++) {
-    const tool = box(0.09, 0.05, 0.62, MAT.steel, 2.25 + i * 0.26, 1.42, -0.9);
+    const tool = box(0.06, 0.04, 0.42, MAT.steel, 1.55 + i * 0.16, 1.19, -0.7);
     tool.rotation.y = (i - 2) * 0.22; g.add(tool);
   }
-  g.add(cyl(0.05, 0.05, 2.9, MAT.steel, -2.5, 1.45, -1.7, 8));
-  g.add(box(0.5, 0.72, 0.16, std({ color: "#ffe9ec", transparent: true, opacity: 0.9 }), -2.5, 2.62, -1.7));
-  g.add(tube([V3(-2.5, 2.3, -1.7), V3(-1.7, 1.9, -1.5), V3(-0.7, 1.85, -1.35)], 0.025, MAT.white));
-  // wastafel + keran (shot 6 cuci tangan) di sisi kiri depan
-  g.add(box(2.6, 0.9, 1.15, MAT.white, -6.8, 0.75, 2.6));
-  g.add(box(2.25, 0.22, 0.9, MAT.steel, -6.8, 1.28, 2.6));
-  g.add(tube([V3(-6.8, 1.35, 2.15), V3(-6.8, 2.05, 2.15), V3(-6.8, 2.05, 2.62)], 0.07, MAT.steel));
-  g.add(sph(0.13, MAT.red, -6.35, 1.85, 2.15));
-  // pintu ayun belakang + jendela buram, troli, ember
-  g.add(box(2.6, 5.2, 0.24, MAT.superDark, 5.6, 2.6, -7.2));
-  g.add(cyl(0.55, 0.55, 0.12, MAT.glass, 5.6, 3.9, -7.05, 20)).children;
-  const doorWin = g.children[g.children.length - 1] as THREE.Mesh; doorWin.rotation.x = Math.PI / 2;
-  g.add(crate(8.6, 3.4, 1.1)); g.add(crate(-8.8, -3.5, 1.0));
-  g.add(cyl(0.42, 0.34, 0.75, MAT.steel, 4.3, 0.38, 2.9, 16));
-  // foreground terpotong: tiang + selang di tepi kamera
-  g.add(cyl(0.30, 0.36, 9, MAT.superDark, -9.6, 4.5, 6.5, 14));
-  g.add(tube([V3(9.8, 8.2, 5.5), V3(9.2, 5.5, 6.2), V3(9.7, 2.8, 5.6)], 0.13, MAT.red));
-  return g;
-}
-function cabin(t: number): THREE.Group {
-  const g = new THREE.Group();
-  g.add(box(13, 0.3, 14, MAT.wood, 0, -0.15, 0));
-  g.add(box(13, 7.2, 0.5, MAT.woodPale, 0, 3.6, -5.2));
-  for (const sx of [-1, 1]) g.add(box(0.5, 7.2, 14, MAT.woodPale, sx * 6.2, 3.6, 0));
-  g.add(box(13, 0.5, 14, MAT.woodDark, 0, 7.3, 0));
-  for (const bx of [-4, 0, 4]) g.add(box(0.8, 0.55, 13, MAT.woodDark, bx, 6.8, 0));
-  g.add(porthole(3.9, 4.7, -4.9, 0.85));
-  g.add(porthole(-4.4, 4.7, -4.9, 0.7));
-  // IJAZAH palsu berbingkai di dinding (shot 2)
-  const frame = box(3.1, 2.4, 0.16, MAT.woodDark, -1.6, 3.9, -4.88); g.add(frame);
-  const dip = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.1), std({ map: diplomaTex() }));
-  dip.position.set(-1.6, 3.9, -4.78); g.add(dip);
-  // rak buku tinggi penuh + buku warna-warni (skala kabin sempit menjulang)
-  for (const rx of [-5.3, 5.3]) {
-    g.add(box(1.7, 6.4, 5.5, MAT.woodDark, rx, 3.2, -1.5));
-    for (let shelf = 0; shelf < 5; shelf++) {
-      g.add(box(0.16, 0.12, 5.2, MAT.woodPale, rx + (rx < 0 ? 0.88 : -0.88), 0.75 + shelf * 1.25, -1.5));
-      for (let i = 0; i < 11; i++)
-        g.add(box(0.34, 0.85 + rnd(shelf * 13 + i + rx) * 0.3, 0.30,
-          std({ color: ["#7d2e1e", "#14264d", "#0e7c86", "#c9962e", "#5d4630", "#7b3fa0"][(shelf + i) % 6] }),
-          rx + (rx < 0 ? 0.88 : -0.88), 1.28 + shelf * 1.25, -3.9 + i * 0.46));
-    }
-  }
-  // meja baca + lampu meja menyala (sumber terlihat) + tumpukan buku
-  g.add(box(3.6, 0.22, 2.0, MAT.woodDark, 0, 1.28, 0.6));
-  for (const [lx, lz] of [[-1.6, -0.25], [1.6, -0.25], [-1.6, 1.45], [1.6, 1.45]] as const)
-    g.add(box(0.18, 1.3, 0.18, MAT.woodDark, lx, 0.65, lz));
-  g.add(cyl(0.06, 0.09, 1.15, MAT.iron, -1.45, 1.95, 0.15, 10));
-  const shade = cyl(0.34, 0.55, 0.55, std({ color: "#1e7a4a", emissive: "#0e4a2a", emissiveIntensity: 0.7 }), -1.45, 2.68, 0.15, 20);
-  g.add(shade);
-  g.add(sph(0.20, MAT.lampGlow, -1.45, 2.48, 0.15));
-  for (let i = 0; i < 4; i++) {
-    const bk = box(0.95 - i * 0.08, 0.20, 1.3 - i * 0.07,
-      std({ color: ["#7d2e1e", "#14264d", "#0e7c86", "#5d4630"][i] }), 1.35, 1.5 + i * 0.21, 0.75);
-    bk.rotation.y = (i - 1.5) * 0.16; g.add(bk);
-  }
-  // ranjang tingkat + selimut, koper, jam dinding
-  g.add(box(2.0, 0.35, 4.4, MAT.woodDark, 4.6, 0.85, 3.4));
-  g.add(box(1.85, 0.30, 4.2, std({ color: "#3a6ea8" }), 4.6, 1.18, 3.4));
-  g.add(box(1.2, 0.28, 0.8, MAT.white, 4.6, 1.42, 1.85));
-  g.add(box(1.9, 0.3, 4.4, MAT.woodDark, 4.6, 3.1, 3.4));
-  g.add(box(1.75, 0.26, 4.2, std({ color: "#c23a22" }), 4.6, 3.38, 3.4));
-  g.add(box(1.5, 0.85, 0.65, std({ color: "#8a5a33" }), -4.3, 0.43, 3.6));
-  g.add(box(1.54, 0.14, 0.69, MAT.woodDark, -4.3, 0.88, 3.6));
-  const clock = cyl(0.62, 0.62, 0.14, MAT.white, 3.9, 6.1, -4.9, 26);
-  clock.rotation.x = Math.PI / 2; g.add(clock);
-  const handH = box(0.07, 0.42, 0.05, MAT.dark, 3.9, 6.22, -4.8);
-  handH.rotation.z = -2.4 + t * 0.05; g.add(handH);
-  const handM = box(0.05, 0.55, 0.05, MAT.dark, 3.9, 6.24, -4.79);
-  handM.rotation.z = 0.7 + t * 0.6; g.add(handM);
-  return g;
-}
-function bedUnit(x: number, z: number, blanket: string): THREE.Group {
-  const g = new THREE.Group();
-  g.add(box(1.7, 0.28, 3.9, MAT.white, 0, 0.92, 0));
-  g.add(box(1.6, 0.24, 2.7, std({ color: blanket }), 0, 1.12, 0.5));
-  g.add(box(1.15, 0.26, 0.75, MAT.white, 0, 1.18, -1.45));
-  g.add(box(1.7, 1.5, 0.14, MAT.steel, 0, 0.95, -1.98));
-  g.add(box(1.7, 1.05, 0.14, MAT.steel, 0, 0.72, 1.98));
-  for (const [lx, lz] of [[-0.75, -1.8], [0.75, -1.8], [-0.75, 1.8], [0.75, 1.8]] as const)
-    g.add(cyl(0.06, 0.06, 0.85, MAT.iron, lx, 0.43, lz, 8));
-  g.position.set(x, 0, z);
-  return g;
-}
-function ward(): THREE.Group {
-  const g = new THREE.Group();
-  g.add(box(20, 0.3, 46, MAT.tile, 0, -0.15, -8));
-  g.add(box(20, 8.5, 0.5, MAT.tealWall, 0, 4.25, -30));
-  for (const sx of [-1, 1]) g.add(box(0.5, 8.5, 46, MAT.tealWall, sx * 9.5, 4.25, -8));
-  g.add(box(20, 0.5, 46, MAT.creamWall, 0, 8.6, -8));
-  for (let i = 0; i < 6; i++) { // jendela besar berderet receding + cahaya
-    for (const sx of [-1, 1]) {
-      const win = box(0.16, 3.4, 2.6, MAT.glass, sx * 9.2, 5.2, 6 - i * 6.4);
-      g.add(win);
-      g.add(box(0.2, 3.6, 0.22, MAT.white, sx * 9.15, 5.2, 6 - i * 6.4));
-    }
-    g.add(cyl(0.07, 0.07, 1.6, MAT.iron, 0, 7.6, 6 - i * 6.4, 8));
-    g.add(sph(0.42, MAT.lampGlow, 0, 6.65, 6 - i * 6.4));
-  }
-  const wardSign = signPlane("BANGSAL PASIEN", 8, "#0e4a52", "#ffffff");
-  wardSign.position.set(0, 6.9, -29.7); g.add(wardSign);
-  for (let i = 0; i < 8; i++) {
-    g.add(bedUnit(-5.6, 5 - i * 4.6, ["#3a6ea8", "#7fd4c9", "#e8a0b8", "#5b8fc9"][i % 4]));
-    g.add(bedUnit(5.6, 5 - i * 4.6, ["#5b8fc9", "#e8a0b8", "#3a6ea8", "#7fd4c9"][i % 4]));
-    g.add(box(0.9, 1.05, 0.7, MAT.white, -8.2, 0.53, 3.4 - i * 4.6));
-    g.add(box(0.9, 1.05, 0.7, MAT.white, 8.2, 0.53, 3.4 - i * 4.6));
-  }
+  g.add(cyl(0.035, 0.035, 2.05, MAT.steel, -1.55, 1.03, -1.15, 8)); // tiang infus
+  g.add(box(0.32, 0.46, 0.11, std({ color: "#ffe9ec", transparent: true, opacity: 0.9 }), -1.55, 1.85, -1.15));
+  g.add(tube([V3(-1.55, 1.65, -1.15), V3(-1.0, 1.45, -1.0), V3(-0.45, 1.5, -0.85)], 0.018, MAT.white));
+  // wastafel cuci tangan skala orang, kiri depan
+  g.add(box(1.5, 0.82, 0.72, MAT.white, -3.7, 0.41, 2.2));
+  g.add(box(1.3, 0.14, 0.58, MAT.steel, -3.7, 0.9, 2.2));
+  g.add(tube([V3(-3.7, 0.95, 1.95), V3(-3.7, 1.52, 1.95), V3(-3.7, 1.52, 2.22)], 0.045, MAT.steel));
+  g.add(sph(0.08, MAT.red, -3.42, 1.32, 1.95));
+  // pintu ayun 2,3 m + jendela buram
+  g.add(box(1.25, 2.3, 0.16, MAT.superDark, 2.9, 1.15, -4.38));
+  const doorWin = cyl(0.3, 0.3, 0.08, MAT.glass, 2.9, 1.65, -4.28, 20);
+  doorWin.rotation.x = Math.PI / 2; g.add(doorWin);
+  g.add(crate(4.55, 2.4, 0.75)); g.add(crate(-4.7, -2.6, 0.7));
+  g.add(cyl(0.27, 0.22, 0.5, MAT.steel, 2.7, 0.25, 2.0, 14));
+  g.add(cyl(0.17, 0.2, 3.2, MAT.superDark, -4.95, 1.6, 3.6, 12)); // foreground tepi
+  g.add(tube([V3(5.0, 3.0, 3.2), V3(4.7, 1.9, 3.7), V3(5.0, 0.9, 3.3)], 0.08, MAT.red));
   return g;
 }
 
-// ---------- pelabuhan LUAS + rumah ibu + kota klinik Cyr + kostum ----------
+function cabin(t: number): THREE.Group {
+  // kabin sempit manusia: plafon 3,2 m, ranjang panjang 2,2 m, rak 2,6 m
+  const g = new THREE.Group();
+  g.add(box(8.4, 0.3, 9, MAT.wood, 0, -0.15, 0));
+  g.add(box(8.4, 3.1, 0.4, MAT.woodPale, 0, 1.55, -3.7));
+  for (const sx of [-1, 1]) g.add(box(0.4, 3.1, 9, MAT.woodPale, sx * 4.0, 1.55, 0));
+  g.add(box(8.4, 0.3, 9, MAT.woodDark, 0, 3.25, 0));
+  for (const bx of [-2.6, 0, 2.6]) g.add(box(0.45, 0.3, 8.6, MAT.woodDark, bx, 2.98, 0));
+  g.add(porthole(2.5, 2.2, -3.45, 0.45));
+  g.add(porthole(-3.1, 2.2, -3.45, 0.38));
+  const frame = box(1.75, 1.35, 0.12, MAT.woodDark, -1.15, 2.0, -3.46); g.add(frame);
+  const dip = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 1.16), std({ map: diplomaTex() }));
+  dip.position.set(-1.15, 2.0, -3.38); g.add(dip);
+  for (const rx of [-3.45, 3.45]) { // rak buku setinggi orang lebih sedikit
+    g.add(box(0.85, 2.6, 3.6, MAT.woodDark, rx, 1.3, -1.2));
+    for (let shelf = 0; shelf < 4; shelf++) {
+      g.add(box(0.1, 0.08, 3.4, MAT.woodPale, rx + (rx < 0 ? 0.46 : -0.46), 0.42 + shelf * 0.62, -1.2));
+      for (let i = 0; i < 8; i++)
+        g.add(box(0.2, 0.44 + rnd(shelf * 13 + i + rx) * 0.14, 0.17,
+          std({ color: ["#7d2e1e", "#14264d", "#0e7c86", "#c9962e", "#5d4630", "#7b3fa0"][(shelf + i) % 6] }),
+          rx + (rx < 0 ? 0.46 : -0.46), 0.68 + shelf * 0.62, -2.65 + i * 0.4));
+    }
+  }
+  g.add(box(2.6, 0.16, 1.4, MAT.woodDark, 0, 1.18, 0.9)); // meja baca
+  for (const [lx, lz] of [[-1.15, 0.35], [1.15, 0.35], [-1.15, 1.45], [1.15, 1.45]] as const)
+    g.add(box(0.13, 1.18, 0.13, MAT.woodDark, lx, 0.59, lz));
+  g.add(cyl(0.04, 0.06, 0.72, MAT.iron, -1.0, 1.62, 0.55, 10));
+  g.add(cyl(0.22, 0.36, 0.36, std({ color: "#1e7a4a", emissive: "#0e4a2a", emissiveIntensity: 0.7 }), -1.0, 2.08, 0.55, 18));
+  g.add(sph(0.13, MAT.lampGlow, -1.0, 1.95, 0.55));
+  for (let i = 0; i < 4; i++) {
+    const bk = box(0.68 - i * 0.05, 0.14, 0.92 - i * 0.05,
+      std({ color: ["#7d2e1e", "#14264d", "#0e7c86", "#5d4630"][i] }), 0.95, 1.33 + i * 0.15, 1.0);
+    bk.rotation.y = (i - 1.5) * 0.16; g.add(bk);
+  }
+  // ranjang tingkat kanan: kasur 2,2 x 1,0
+  g.add(box(1.05, 0.22, 2.25, MAT.woodDark, 3.15, 0.55, 2.7));
+  g.add(box(0.95, 0.2, 2.15, std({ color: "#3a6ea8" }), 3.15, 0.76, 2.7));
+  g.add(box(0.65, 0.18, 0.45, MAT.white, 3.15, 0.92, 1.85));
+  g.add(box(1.0, 0.18, 2.25, MAT.woodDark, 3.15, 1.95, 2.7));
+  g.add(box(0.9, 0.17, 2.15, std({ color: "#c23a22" }), 3.15, 2.12, 2.7));
+  for (const [lx, lz] of [[2.7, 1.7], [3.6, 1.7], [2.7, 3.7], [3.6, 3.7]] as const)
+    g.add(cyl(0.045, 0.045, 2.05, MAT.woodDark, lx, 1.02, lz, 8));
+  g.add(box(0.95, 0.55, 0.45, std({ color: "#8a5a33" }), -2.9, 0.28, 2.9)); // koper
+  g.add(box(0.98, 0.1, 0.48, MAT.woodDark, -2.9, 0.58, 2.9));
+  const clock = cyl(0.34, 0.34, 0.1, MAT.white, 2.5, 2.78, -3.45, 24);
+  clock.rotation.x = Math.PI / 2; g.add(clock);
+  const handH = box(0.045, 0.24, 0.04, MAT.dark, 2.5, 2.84, -3.38);
+  handH.rotation.z = -2.4 + t * 0.05; g.add(handH);
+  const handM = box(0.035, 0.3, 0.04, MAT.dark, 2.5, 2.85, -3.37);
+  handM.rotation.z = 0.7 + t * 0.6; g.add(handM);
+  return g;
+}
+
+function bedUnit(x: number, z: number, blanket: string): THREE.Group {
+  // kasur manusia: panjang 2,2 m (1,16x karakter), lebar 1,0 m pas badan
+  const g = new THREE.Group();
+  g.add(box(1.0, 0.2, 2.2, MAT.white, 0, 0.68, 0));
+  g.add(box(0.94, 0.18, 1.55, std({ color: blanket }), 0, 0.84, 0.28));
+  g.add(box(0.68, 0.18, 0.44, MAT.white, 0, 0.88, -0.82));
+  g.add(box(1.0, 1.15, 0.1, MAT.steel, 0, 0.72, -1.12));
+  g.add(box(1.0, 0.8, 0.1, MAT.steel, 0, 0.55, 1.12));
+  for (const [lx, lz] of [[-0.42, -1.0], [0.42, -1.0], [-0.42, 1.0], [0.42, 1.0]] as const)
+    g.add(cyl(0.04, 0.04, 0.62, MAT.iron, lx, 0.31, lz, 8));
+  g.position.set(x, 0, z);
+  return g;
+}
+
+function ward(): THREE.Group {
+  // bangsal panjang tetapi plafon manusia 3,2 m; kasur bedUnit 2,2 m
+  const g = new THREE.Group();
+  g.add(box(10.5, 0.3, 30, MAT.tile, 0, -0.15, -6));
+  g.add(box(10.5, 3.1, 0.4, MAT.tealWall, 0, 1.55, -20.5));
+  for (const sx of [-1, 1]) g.add(box(0.4, 3.1, 30, MAT.tealWall, sx * 5.05, 1.55, -6));
+  g.add(box(10.5, 0.3, 30, MAT.creamWall, 0, 3.25, -6));
+  for (let i = 0; i < 6; i++) {
+    for (const sx of [-1, 1]) {
+      g.add(box(0.12, 1.55, 1.5, MAT.glass, sx * 4.85, 1.95, 4.5 - i * 4.2));
+      g.add(box(0.16, 1.65, 0.14, MAT.white, sx * 4.82, 1.95, 4.5 - i * 4.2));
+    }
+    g.add(cyl(0.04, 0.04, 0.55, MAT.iron, 0, 2.85, 4.5 - i * 4.2, 8));
+    g.add(sph(0.24, MAT.lampGlow, 0, 2.52, 4.5 - i * 4.2));
+  }
+  const wardSign = signPlane("BANGSAL PASIEN", 4.6, "#0e4a52", "#ffffff");
+  wardSign.position.set(0, 2.68, -20.2); g.add(wardSign);
+  for (let i = 0; i < 8; i++) {
+    g.add(bedUnit(-3.3, 4 - i * 3.0, ["#3a6ea8", "#7fd4c9", "#e8a0b8", "#5b8fc9"][i % 4]));
+    g.add(bedUnit(3.3, 4 - i * 3.0, ["#5b8fc9", "#e8a0b8", "#3a6ea8", "#7fd4c9"][i % 4]));
+    g.add(box(0.55, 0.72, 0.45, MAT.white, -4.55, 0.36, 2.9 - i * 3.0));
+    g.add(box(0.55, 0.72, 0.45, MAT.white, 4.55, 0.36, 2.9 - i * 3.0));
+  }
+  return g;
+}
 function crane(x: number, z: number, yaw: number): THREE.Group {
   const g = new THREE.Group();
   for (const [lx, lz] of [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]] as const)
@@ -1408,42 +1407,42 @@ function port(t: number): THREE.Group {
   }
   return g;
 }
+
 function houseRoom(t: number): THREE.Group {
+  // rumah ibu skala manusia: plafon 3,1 m, jendela/meja/kursi seukuran orang
   const g = new THREE.Group();
-  g.add(box(16, 0.3, 15, MAT.wood, 0, -0.15, 0));
-  g.add(box(16, 7.6, 0.5, std({ map: wallTex("#e8c9a8", "rgba(150,105,60,0.5)") }), 0, 3.8, -5.6));
-  for (const sx of [-1, 1]) g.add(box(0.5, 7.6, 15, std({ map: wallTex("#dfbd96", "rgba(150,105,60,0.5)") }), sx * 7.7, 3.8, 0));
-  g.add(box(16, 0.5, 15, MAT.creamWall, 0, 7.8, 0));
-  // jendela besar cahaya sore + tirai (kedalaman keluar)
-  g.add(box(4.6, 4.4, 0.18, std({ color: "#ffd98a", emissive: "#c98a2e", emissiveIntensity: 0.85 }), 3.6, 4.3, -5.3));
-  g.add(box(0.18, 4.4, 0.22, MAT.white, 3.6, 4.3, -5.24));
-  g.add(box(4.6, 0.18, 0.22, MAT.white, 3.6, 4.3, -5.24));
-  for (const dx of [-2.7, 2.7]) {
-    const curtain = box(1.15, 5.0, 0.22, std({ color: "#b8546e" }), 3.6 + dx, 4.2, -5.15);
-    curtain.rotation.z = dx > 0 ? -0.06 : 0.06; g.add(curtain);
+  const wallMat = std({ map: wallTex("#e8c9a8", "rgba(150,105,60,0.5)") });
+  g.add(box(9.2, 0.3, 8.5, MAT.wood, 0, -0.15, 0));
+  g.add(box(9.2, 3.0, 0.4, wallMat, 0, 1.5, -3.9));
+  for (const sx of [-1, 1]) g.add(box(0.4, 3.0, 8.5, wallMat, sx * 4.4, 1.5, 0));
+  g.add(box(9.2, 0.3, 8.5, MAT.creamWall, 0, 3.15, 0));
+  g.add(box(2.4, 2.0, 0.14, std({ color: "#ffd98a", emissive: "#c98a2e", emissiveIntensity: 0.85 }), 2.2, 1.85, -3.65));
+  g.add(box(0.12, 2.0, 0.16, MAT.white, 2.2, 1.85, -3.6));
+  g.add(box(2.4, 0.12, 0.16, MAT.white, 2.2, 1.85, -3.6));
+  for (const dx of [-1.45, 1.45]) {
+    const curtain = box(0.62, 2.35, 0.16, std({ color: "#b8546e" }), 2.2 + dx, 1.8, -3.55);
+    curtain.rotation.z = dx > 0 ? -0.05 : 0.05; g.add(curtain);
   }
-  // foto keluarga berbingkai + jam + rak + perapian
   for (let i = 0; i < 3; i++) {
-    g.add(box(1.5, 1.9, 0.14, MAT.woodDark, -5.6 + i * 2.0, 4.9, -5.3));
-    const ph = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.6), std({ map: facePhotoTex(i === 1) }));
-    ph.position.set(-5.6 + i * 2.0, 4.9, -5.2); g.add(ph);
+    g.add(box(0.85, 1.05, 0.1, MAT.woodDark, -3.3 + i * 1.1, 2.05, -3.65));
+    const ph = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.88), std({ map: facePhotoTex(i === 1) }));
+    ph.position.set(-3.3 + i * 1.1, 2.05, -3.58); g.add(ph);
   }
-  g.add(box(3.2, 3.4, 1.1, std({ map: wallTex("#9a5a44", "rgba(90,45,30,0.6)") }), -6.2, 1.7, 1.5));
-  g.add(box(1.7, 1.5, 0.3, MAT.dark, -5.55, 1.05, 1.5));
-  const fire = sph(0.55, std({ color: "#ff9a4e", emissive: "#e56a10", emissiveIntensity: 2.0, transparent: true, opacity: 0.9 }),
-    -5.45, 0.95 + Math.sin(t * 9) * 0.07, 1.5);
+  g.add(box(1.9, 2.1, 0.75, std({ map: wallTex("#9a5a44", "rgba(90,45,30,0.6)") }), -3.85, 1.05, 0.9));
+  g.add(box(1.0, 0.95, 0.22, MAT.dark, -3.42, 0.68, 0.9));
+  const fire = sph(0.34, std({ color: "#ff9a4e", emissive: "#e56a10", emissiveIntensity: 2.0, transparent: true, opacity: 0.9 }),
+    -3.35, 0.62 + Math.sin(t * 9) * 0.04, 0.9);
   fire.scale.set(0.55, 1.15 + Math.sin(t * 11) * 0.18, 1.1); fire.castShadow = false; g.add(fire);
-  // meja + kursi goyang ibu + teko/cangkir + karpet + lampu lantai
-  const rug = cyl(3.1, 3.1, 0.06, std({ color: "#8a3a4e" }), 0, 0.04, 0.6, 30);
+  const rug = cyl(1.9, 1.9, 0.05, std({ color: "#8a3a4e" }), 0, 0.03, 0.6, 30);
   rug.scale.z = 0.78; g.add(rug);
-  g.add(box(2.6, 0.18, 1.7, MAT.woodDark, 2.9, 1.12, 1.6));
-  for (const [lx, lz] of [[1.85, 0.95], [3.95, 0.95], [1.85, 2.25], [3.95, 2.25]] as const)
-    g.add(box(0.15, 1.1, 0.15, MAT.woodDark, lx, 0.55, lz));
-  g.add(sph(0.34, MAT.steel, 2.5, 1.45, 1.5));
-  g.add(cyl(0.16, 0.12, 0.2, MAT.white, 3.4, 1.32, 1.85, 14));
-  g.add(cyl(0.07, 0.09, 3.4, MAT.iron, 6.4, 1.7, -2.6, 10));
-  g.add(cyl(0.55, 0.8, 0.85, std({ color: "#ffd98a", emissive: "#c98a2e", emissiveIntensity: 0.8 }), 6.4, 3.75, -2.6, 20));
-  g.add(crate(6.6, 4.6, 1.0));
+  g.add(box(1.7, 0.13, 1.05, MAT.woodDark, 2.1, 0.95, 1.3));
+  for (const [lx, lz] of [[1.4, 0.9], [2.8, 0.9], [1.4, 1.7], [2.8, 1.7]] as const)
+    g.add(box(0.1, 0.95, 0.1, MAT.woodDark, lx, 0.48, lz));
+  g.add(sph(0.22, MAT.steel, 1.85, 1.18, 1.2));
+  g.add(cyl(0.1, 0.08, 0.14, MAT.white, 2.45, 1.08, 1.5, 12));
+  g.add(cyl(0.045, 0.06, 1.95, MAT.iron, 3.7, 0.98, -1.9, 10));
+  g.add(cyl(0.34, 0.5, 0.52, std({ color: "#ffd98a", emissive: "#c98a2e", emissiveIntensity: 0.8 }), 3.7, 2.15, -1.9, 18));
+  g.add(crate(3.8, 3.2, 0.7));
   return g;
 }
 function clinicTown(t: number): THREE.Group {
@@ -1479,69 +1478,71 @@ function clinicTown(t: number): THREE.Group {
     crown.scale.y = 0.85; g.add(crown);
     const crown2 = sph(1.5, std({ color: "#55a865" }), tx + 1.2, 4.2, tz + 0.7); g.add(crown2);
   }
-  // INTERIOR klinik kecil: dinding, jendela besar ke kota, meja periksa, rak obat
-  g.add(box(17, 0.3, 16, MAT.tile, -2, -0.15, 0));
-  g.add(box(17, 7.8, 0.5, MAT.creamWall, -2, 3.9, -6.2));
-  g.add(box(0.5, 7.8, 16, MAT.tealWall, -10.2, 3.9, 0));
-  g.add(box(17, 0.5, 16, MAT.creamWall, -2, 7.95, 0));
-  // dinding kanan dengan jendela besar (kota terlihat = kedalaman)
-  g.add(box(0.5, 2.2, 16, MAT.creamWall, 6.2, 1.1, 0));
-  g.add(box(0.5, 1.9, 16, MAT.creamWall, 6.2, 6.85, 0));
-  for (const wz of [-6, -2, 2, 6]) g.add(box(0.5, 3.9, 0.7, MAT.creamWall, 6.2, 4.05, wz));
-  const clinicSign = signPlane("KLINIK DR. CYR", 8.5, "#0e7c86", "#ffffff");
-  clinicSign.position.set(-2, 6.7, -5.9); g.add(clinicSign);
-  g.add(box(1.9, 1.9, 0.16, MAT.white, -8.6, 4.6, -5.9));
-  g.add(box(0.45, 1.4, 0.1, MAT.red, -8.6, 4.6, -5.78));
-  g.add(box(1.4, 0.45, 0.1, MAT.red, -8.6, 4.6, -5.78));
-  // meja periksa + bantal, lemari obat, meja tulis + TELEPON dinding
-  g.add(box(1.8, 0.26, 4.2, MAT.steel, -4.6, 1.22, -1.2));
-  g.add(box(1.65, 0.2, 4.0, std({ color: "#bfe3d9" }), -4.6, 1.45, -1.2));
-  g.add(box(1.1, 0.28, 0.8, MAT.white, -4.6, 1.64, -2.75));
-  for (const [lx, lz] of [[-5.3, -2.9], [-3.9, -2.9], [-5.3, 0.5], [-3.9, 0.5]] as const)
-    g.add(cyl(0.08, 0.1, 1.15, MAT.iron, lx, 0.58, lz, 10));
-  g.add(box(3.2, 5.2, 0.9, MAT.white, -0.6, 2.6, -5.7));
-  g.add(box(2.7, 4.2, 0.14, MAT.glass, -0.6, 2.9, -5.2));
-  for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++)
-    g.add(cyl(0.12, 0.12, 0.48, std({ color: ["#e54826", "#1663ff", "#14b84a", "#ffcf00", "#ff4f9a"][(r + i) % 5] }),
-      -1.55 + i * 0.48, 1.35 + r * 1.05, -5.32, 10));
-  g.add(box(3.4, 0.2, 1.8, MAT.woodDark, 1.6, 1.24, 2.9));
-  for (const [lx, lz] of [[0.15, 2.25], [3.05, 2.25], [0.15, 3.55], [3.05, 3.55]] as const)
-    g.add(box(0.16, 1.25, 0.16, MAT.woodDark, lx, 0.63, lz));
-  for (let i = 0; i < 3; i++) g.add(box(0.85, 0.16, 1.15, std({ color: ["#7d2e1e", "#14264d", "#0e7c86"][i] }), 0.7, 1.42 + i * 0.17, 3.1));
-  // telepon dinding hitam + kabel spiral + lonceng (bergetar saat dering di cast)
-  g.add(box(0.85, 1.25, 0.42, MAT.dark, 4.9, 2.75, -5.75));
-  for (const dx of [-0.24, 0.24]) g.add(sph(0.17, std({ color: "#c9962e", metalness: 0.6, roughness: 0.35 }), 4.9 + dx, 3.55, -5.62));
-  g.add(cyl(0.20, 0.24, 0.3, MAT.dark, 4.9, 2.62, -5.48, 14)).children;
-  const mouth = g.children[g.children.length - 1] as THREE.Mesh; mouth.rotation.x = Math.PI / 2;
-  g.add(crate(-8.8, 4.8, 1.0));
-  g.add(cyl(0.4, 0.33, 0.72, MAT.steel, 5.2, 0.36, 4.6, 16));
+  // INTERIOR klinik skala manusia: plafon 3,2 m, meja periksa 2,2 m;
+  // kota di luar jendela tetap menjulang (tidak dikecilkan)
+  g.add(box(10.4, 0.3, 9.5, MAT.tile, -0.5, -0.15, 0));
+  g.add(box(10.4, 3.1, 0.4, MAT.creamWall, -0.5, 1.55, -4.0));
+  g.add(box(0.4, 3.1, 9.5, MAT.tealWall, -5.5, 1.55, 0));
+  g.add(box(10.4, 0.3, 9.5, MAT.creamWall, -0.5, 3.25, 0));
+  g.add(box(0.4, 1.15, 9.5, MAT.creamWall, 4.5, 0.58, 0)); // dinding jendela kota
+  g.add(box(0.4, 0.65, 9.5, MAT.creamWall, 4.5, 2.85, 0));
+  for (const wz of [-3.6, -1.2, 1.2, 3.6]) g.add(box(0.4, 1.45, 0.45, MAT.creamWall, 4.5, 1.85, wz));
+  const clinicSign = signPlane("KLINIK DR. CYR", 4.6, "#0e7c86", "#ffffff");
+  clinicSign.position.set(-0.7, 2.7, -3.75); g.add(clinicSign);
+  g.add(box(1.0, 1.0, 0.12, MAT.white, -4.55, 2.0, -3.75));
+  g.add(box(0.26, 0.78, 0.08, MAT.red, -4.55, 2.0, -3.66));
+  g.add(box(0.78, 0.26, 0.08, MAT.red, -4.55, 2.0, -3.66));
+  g.add(box(1.0, 0.16, 2.2, MAT.steel, -3.2, 1.08, -0.8)); // meja periksa
+  g.add(box(0.92, 0.14, 2.05, std({ color: "#bfe3d9" }), -3.2, 1.24, -0.8));
+  g.add(box(0.62, 0.17, 0.44, MAT.white, -3.2, 1.38, -1.62));
+  for (const [lx, lz] of [[-3.6, -1.7], [-2.8, -1.7], [-3.6, 0.1], [-2.8, 0.1]] as const)
+    g.add(cyl(0.05, 0.06, 1.02, MAT.iron, lx, 0.51, lz, 10));
+  g.add(box(1.7, 2.4, 0.55, MAT.white, -0.5, 1.2, -3.65)); // lemari obat
+  g.add(box(1.45, 1.9, 0.1, MAT.glass, -0.5, 1.35, -3.35));
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++)
+    g.add(cyl(0.07, 0.07, 0.32, std({ color: ["#e54826", "#1663ff", "#14b84a", "#ffcf00", "#ff4f9a"][(r + i) % 5] }),
+      -1.0 + i * 0.34, 0.75 + r * 0.62, -3.42, 10));
+  g.add(box(2.2, 0.14, 1.15, MAT.woodDark, 1.3, 1.02, 2.3)); // meja tulis
+  for (const [lx, lz] of [[0.35, 1.85], [2.25, 1.85], [0.35, 2.75], [2.25, 2.75]] as const)
+    g.add(box(0.11, 1.02, 0.11, MAT.woodDark, lx, 0.51, lz));
+  for (let i = 0; i < 3; i++) g.add(box(0.58, 0.12, 0.8, std({ color: ["#7d2e1e", "#14264d", "#0e7c86"][i] }), 0.75, 1.15 + i * 0.13, 2.45));
+  // telepon dinding setinggi dada-kepala orang
+  g.add(box(0.55, 0.82, 0.3, MAT.dark, 3.3, 1.82, -3.78));
+  for (const dx of [-0.16, 0.16]) g.add(sph(0.115, std({ color: "#c9962e", metalness: 0.6, roughness: 0.35 }), 3.3 + dx, 2.34, -3.68));
+  const mouth = cyl(0.13, 0.16, 0.2, MAT.dark, 3.3, 1.74, -3.58, 14);
+  mouth.rotation.x = Math.PI / 2; g.add(mouth);
+  g.add(crate(-4.8, 3.4, 0.7));
+  g.add(cyl(0.26, 0.21, 0.48, MAT.steel, 3.9, 0.24, 3.2, 14));
   return g;
 }
+
 function costumeSet(kind: "biarawan" | "guru" | "sipir", t: number): THREE.Group {
+  // interior kostum skala manusia; biara/penjara boleh lebih tinggi dari kamar
+  // biasa tetapi perabot/pintu/sel tetap seukuran orang
   const g = new THREE.Group();
   if (kind === "biarawan") {
-    g.add(box(26, 0.3, 24, std({ map: wallTex("#b8a888", "rgba(100,85,60,0.6)") }), 0, -0.15, 0));
-    g.add(box(26, 13, 0.8, std({ map: wallTex("#c9b896", "rgba(100,85,60,0.6)") }), 0, 6.5, -8));
-    for (let i = 0; i < 5; i++) { // lengkung biara menjulang
-      const arch = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.42, 10, 24, Math.PI), MAT.cream);
-      arch.position.set(-9.6 + i * 4.8, 6.4, -7.4); arch.castShadow = true; g.add(arch);
-      g.add(box(0.85, 6.4, 0.85, MAT.cream, -11.9 + i * 4.8, 3.2, -7.4));
-      const win = box(2.6, 5.6, 0.16, std({ color: "#ffd98a", emissive: "#c98a2e", emissiveIntensity: 0.7 }), -9.6 + i * 4.8, 4.4, -7.55);
-      g.add(win);
+    g.add(box(15, 0.3, 13, std({ map: wallTex("#b8a888", "rgba(100,85,60,0.6)") }), 0, -0.15, 0));
+    g.add(box(15, 4.3, 0.5, std({ map: wallTex("#c9b896", "rgba(100,85,60,0.6)") }), 0, 2.15, -5.2));
+    g.add(box(15, 0.3, 13, MAT.creamWall, 0, 4.45, 0));
+    for (let i = 0; i < 5; i++) {
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.2, 10, 24, Math.PI), MAT.cream);
+      arch.position.set(-5.6 + i * 2.8, 2.55, -4.85); arch.castShadow = true; g.add(arch);
+      g.add(box(0.42, 2.55, 0.42, MAT.cream, -6.75 + i * 2.8, 1.28, -4.85));
+      g.add(box(1.35, 2.5, 0.12, std({ color: "#ffd98a", emissive: "#c98a2e", emissiveIntensity: 0.7 }), -5.6 + i * 2.8, 1.85, -4.95));
     }
-    const s = signPlane("BIARA", 6, "#5d4630", "#f3e2b8"); s.position.set(0, 11.2, -7.5); g.add(s);
+    const s = signPlane("BIARA", 3.2, "#5d4630", "#f3e2b8"); s.position.set(0, 3.85, -4.9); g.add(s);
     for (const sx of [-1, 1]) for (let i = 0; i < 3; i++)
-      g.add(box(3.6, 0.85, 1.0, MAT.woodDark, sx * 4.6, 0.55, 2.5 - i * 2.6));
+      g.add(box(2.2, 0.5, 0.62, MAT.woodDark, sx * 3.1, 0.42, 2.2 - i * 1.7));
     for (let i = 0; i < 8; i++) {
-      g.add(cyl(0.09, 0.11, 1.5, MAT.white, -3.4 + i * 0.95, 0.75, -5.6, 10));
-      g.add(sph(0.13, MAT.lampGlow, -3.4 + i * 0.95, 1.68 + Math.sin(t * 10 + i) * 0.04, -5.6));
+      g.add(cyl(0.055, 0.07, 0.95, MAT.white, -2.1 + i * 0.6, 0.48, -3.9, 10));
+      g.add(sph(0.085, MAT.lampGlow, -2.1 + i * 0.6, 1.05 + Math.sin(t * 10 + i) * 0.03, -3.9));
     }
   } else if (kind === "guru") {
-    g.add(box(24, 0.3, 20, MAT.wood, 0, -0.15, 0));
-    g.add(box(24, 9.5, 0.5, MAT.creamWall, 0, 4.75, -6.5));
-    for (const sx of [-1, 1]) g.add(box(0.5, 9.5, 20, MAT.creamWall, sx * 11.5, 4.75, 0));
-    // papan tulis raksasa + tulisan kapur
-    g.add(box(11.5, 5.2, 0.3, MAT.woodDark, 0, 4.6, -6.2));
+    g.add(box(13, 0.3, 11, MAT.wood, 0, -0.15, 0));
+    g.add(box(13, 3.1, 0.4, MAT.creamWall, 0, 1.55, -4.2));
+    for (const sx of [-1, 1]) g.add(box(0.4, 3.1, 11, MAT.creamWall, sx * 6.3, 1.55, 0));
+    g.add(box(13, 0.3, 11, MAT.creamWall, 0, 3.25, 0));
+    g.add(box(6.2, 2.25, 0.2, MAT.woodDark, 0, 1.95, -3.95)); // papan tulis kelas
     const boardTex = canvasTex(1024, 460, (x) => {
       x.fillStyle = "#1e4a3a"; x.fillRect(0, 0, 1024, 460);
       for (let i = 0; i < 40; i++) { x.fillStyle = "rgba(255,255,255,0.06)"; x.beginPath(); x.ellipse(rnd(i) * 1024, rnd(i + 9) * 460, 90, 30, 0, 0, 7); x.fill(); }
@@ -1550,30 +1551,30 @@ function costumeSet(kind: "biarawan" | "guru" | "sipir", t: number): THREE.Group
       x.font = "700 64px Georgia, serif"; x.fillText("A B C D E", 512, 260);
       x.fillText("BELAJAR ITU SERU!", 512, 375);
     });
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 4.6), std({ map: boardTex }));
-    board.position.set(0, 4.6, -6.02); g.add(board);
-    g.add(box(11.5, 0.22, 0.5, MAT.woodPale, 0, 1.95, -5.95));
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(5.9, 2.0), std({ map: boardTex }));
+    board.position.set(0, 1.95, -3.83); g.add(board);
+    g.add(box(6.2, 0.12, 0.32, MAT.woodPale, 0, 0.78, -3.8));
     for (let r = 0; r < 3; r++) for (let cIdx = 0; cIdx < 4; cIdx++) {
-      const dx = -6.6 + cIdx * 4.4, dz = 1.2 + r * 3.1;
-      g.add(box(2.3, 0.18, 1.35, MAT.woodPale, dx, 1.05, dz));
-      g.add(box(2.3, 0.75, 0.16, MAT.woodDark, dx, 0.55, dz + 0.6));
-      g.add(box(1.9, 0.16, 0.6, MAT.wood, dx, 0.62, dz + 1.35));
+      const dx = -4.35 + cIdx * 2.9, dz = 0.4 + r * 2.0;
+      g.add(box(1.5, 0.12, 0.85, MAT.woodPale, dx, 0.78, dz));
+      g.add(box(1.5, 0.5, 0.1, MAT.woodDark, dx, 0.42, dz + 0.38));
+      g.add(box(1.25, 0.11, 0.42, MAT.wood, dx, 0.45, dz + 0.88));
     }
-    for (let i = 0; i < 4; i++) g.add(box(0.16, 3.6, 2.4, MAT.glass, 11.2, 5.6, -4 + i * 3.4));
-    const s = signPlane("KELAS 3B", 5, "#0e7c86", "#ffffff"); s.position.set(-8.2, 7.8, -6.2); g.add(s);
+    for (let i = 0; i < 3; i++) g.add(box(0.12, 1.7, 1.4, MAT.glass, 6.08, 1.95, -2.4 + i * 2.4));
+    const s = signPlane("KELAS 3B", 2.8, "#0e7c86", "#ffffff"); s.position.set(-4.7, 2.75, -3.9); g.add(s);
   } else {
-    g.add(box(26, 0.3, 22, std({ map: deckTex() }), 0, -0.15, 0));
-    g.add(box(26, 12, 0.8, std({ map: wallTex("#6e7a84", "rgba(40,50,60,0.7)") }), 0, 6, -7.5));
-    for (let lvl = 0; lvl < 3; lvl++) for (let i = 0; i < 6; i++) { // sel berjeruji berlapis
-      const cx = -10 + i * 4, cy = 1.9 + lvl * 3.6;
-      g.add(box(3.1, 3.1, 0.2, MAT.dark, cx, cy, -7.05));
-      for (let b = 0; b < 6; b++) g.add(cyl(0.045, 0.045, 3.1, MAT.iron, cx - 1.25 + b * 0.5, cy, -6.9, 8));
-      g.add(box(3.3, 0.22, 1.6, MAT.iron, cx, cy - 1.75, -6.4));
+    g.add(box(15, 0.3, 12, std({ map: deckTex() }), 0, -0.15, 0));
+    g.add(box(15, 5.4, 0.5, std({ map: wallTex("#6e7a84", "rgba(40,50,60,0.7)") }), 0, 2.7, -5.0));
+    for (let lvl = 0; lvl < 2; lvl++) for (let i = 0; i < 6; i++) { // sel pintu 2,3 m
+      const cx = -6.25 + i * 2.5, cy = 1.18 + lvl * 2.55;
+      g.add(box(1.75, 2.3, 0.16, MAT.dark, cx, cy, -4.72));
+      for (let b = 0; b < 5; b++) g.add(cyl(0.032, 0.032, 2.3, MAT.iron, cx - 0.68 + b * 0.34, cy, -4.6, 8));
+      g.add(box(2.1, 0.14, 1.0, MAT.iron, cx, cy - 1.22, -4.35));
     }
-    const s = signPlane("PENJARA", 7.5, "#20242e", "#f4efe4"); s.position.set(0, 11.0, -7.0); g.add(s);
+    const s = signPlane("PENJARA", 4.2, "#20242e", "#f4efe4"); s.position.set(0, 5.0, -4.65); g.add(s);
     for (const sx of [-1, 1]) {
-      g.add(cyl(0.16, 0.2, 7.5, MAT.iron, sx * 8.5, 3.75, 3.5, 12));
-      g.add(sph(0.42, MAT.lampGlow, sx * 8.5, 7.8, 3.5));
+      g.add(cyl(0.1, 0.13, 3.4, MAT.iron, sx * 5.6, 1.7, 2.6, 12));
+      g.add(sph(0.26, MAT.lampGlow, sx * 5.6, 3.55, 2.6));
     }
   }
   return g;
@@ -1631,7 +1632,7 @@ function sunsetShip(t: number): THREE.Group {
 const HS = 0.62;
 function patientInBed(g: THREE.Group, x: number, z: number, t: number, cam: [number, number, number],
   o: { face?: Face; wave?: number; thumb?: number; lookAt?: [number, number]; phase?: number; blanket?: string } = {}) {
-  const pos: [number, number, number] = [x, 0.52, z - 1.05];
+  const pos: [number, number, number] = [x, 0.42, z - 0.72];
   const look = o.lookAt ? headingTo([x, z], o.lookAt) : 0;
   const p = idlePose(gazePose("duduk", look * 0.4, o.face ?? FACES.senyum, look), t, o.phase ?? x, 0.55);
   p.head = { turn: look };
@@ -1645,19 +1646,19 @@ function patientInBed(g: THREE.Group, x: number, z: number, t: number, cam: [num
   }
   g.add(dchar({ style: "pasien", faceVar: (o.phase ?? 0) % 2 ? "perban" : "bintik", hat: "none",
     pos, scale: 0.60, pose: p, t, phase: o.phase ?? x }, cam));
-  const blanket = box(1.62, 0.30, 2.5, std({ color: o.blanket ?? "#3a6ea8" }), x, 1.22, z + 0.55);
+  const blanket = box(1.0, 0.24, 1.65, std({ color: o.blanket ?? "#3a6ea8" }), x, 0.98, z + 0.38);
   g.add(blanket);
 }
-function tablePatient(g: THREE.Group, t: number, cam: [number, number, number], face: Face, cx = 0, cz = 0, topY = 1.63) {
-  const pos: [number, number, number] = [cx, topY - 0.18, cz - 1.35];
+function tablePatient(g: THREE.Group, t: number, cam: [number, number, number], face: Face, cx = 0, cz = 0, topY = 1.42) {
+  const pos: [number, number, number] = [cx, topY - 0.18, cz - 0.82];
   const p = idlePose(gazePose("duduk", 0, face, 0.5, 0.12), t, 4.4, 0.35);
   p.head = { turn: 0.5, tilt: 0.12 };
   p.lean = [0, -0.42];
   g.add(dchar({ style: "pasien", faceVar: "perban", hat: "none", pos, scale: 0.60, pose: p, t, phase: 4.4 }, cam));
-  g.add(box(1.72, 0.30, 2.6, std({ color: "#7fd4c9" }), cx, topY + 0.10, cz + 0.75));
+  g.add(box(1.02, 0.24, 1.6, std({ color: "#7fd4c9" }), cx, topY + 0.06, cz + 0.42));
   // perban dada + bercak luka kecil terbaca
-  g.add(box(0.85, 0.16, 0.7, MAT.white, cx, topY + 0.34, cz - 0.55));
-  g.add(sph(0.13, flat("#e54826"), cx + 0.12, topY + 0.42, cz - 0.55));
+  g.add(box(0.62, 0.13, 0.5, MAT.white, cx, topY + 0.26, cz - 0.38));
+  g.add(sph(0.1, flat("#e54826"), cx + 0.1, topY + 0.33, cz - 0.38));
 }
 function deckNPCs(g: THREE.Group, t: number, cam: [number, number, number], focus?: [number, number]) {
   // pelaut tersebar aktivitas berbeda, arah badan/kaki/gaze sinkron
@@ -1797,60 +1798,60 @@ type CamKey = { t: number; pos: [number, number, number]; look: [number, number,
 // kamera per shot (t lokal): mendekat dominan, hold bukti, dekat-lebar-dekat;
 // pengecualian storyboard: shot1 zoom-out, shot13 zoom-out, shot14 naik menjauh
 const CAMS: CamKey[][] = [
-  [ { t: 0, pos: [-0.6, 2.2, 5.6], look: [-1.7, 1.8, 0.7], fov: 50 },
-    { t: 1.6, pos: [1.1, 2.9, 8.0], look: [-0.95, 1.65, 0.2], fov: 54 },
-    { t: 3.1, pos: [4.9, 4.1, 11.2], look: [0, 1.7, -0.5], fov: 57 },
-    { t: 4.0, pos: [5.0, 4.2, 11.4], look: [0, 1.7, -0.5], fov: 57 } ],
-  [ { t: 0, pos: [1.8, 2.6, 3.8], look: [-1.4, 3.6, -4.8], fov: 54 },
-    { t: 1.5, pos: [0.4, 3.3, 0.6], look: [-1.6, 3.9, -4.8], fov: 50 },
-    { t: 2.4, pos: [0.9, 2.5, 1.2], look: [0.1, 1.9, -2.4], fov: 50 },
-    { t: 3.5, pos: [0.75, 2.35, 0.7], look: [0.1, 1.95, -2.4], fov: 50 } ],
+  [ { t: 0, pos: [-0.5, 2.05, 4.4], look: [-1.2, 1.65, 0.4], fov: 50 },
+    { t: 1.6, pos: [0.9, 2.35, 6.2], look: [-0.7, 1.5, 0.1], fov: 53 },
+    { t: 3.1, pos: [3.1, 2.7, 8.2], look: [0, 1.45, -0.4], fov: 56 },
+    { t: 4.0, pos: [3.2, 2.72, 8.35], look: [0, 1.45, -0.4], fov: 56 } ],
+  [ { t: 0, pos: [1.5, 2.1, 2.6], look: [-1.1, 1.95, -3.4], fov: 53 },
+    { t: 1.5, pos: [0.35, 2.25, 0.2], look: [-1.15, 2.0, -3.4], fov: 50 },
+    { t: 2.4, pos: [0.85, 2.15, 0.9], look: [0, 1.75, -1.7], fov: 50 },
+    { t: 3.5, pos: [0.72, 2.05, 0.55], look: [0, 1.8, -1.7], fov: 50 } ],
   [ { t: 0, pos: [23, 2.5, 30], look: [15, 0.5, 19], fov: 56 },
     { t: 1.8, pos: [19.5, 3.4, 24], look: [14.5, 1.2, 15.5], fov: 54 },
     { t: 3.2, pos: [15.5, 2.9, 18.5], look: [12.4, 1.5, 12.2], fov: 52 },
     { t: 3.9, pos: [15.3, 2.85, 18.2], look: [12.4, 1.5, 12.2], fov: 52 },
     { t: 5.0, pos: [30, 13, 42], look: [0, 5, -14], fov: 58 } ],
-  [ { t: 0, pos: [6.4, 3.6, 13.5], look: [-1, 1.5, 2], fov: 56 },
-    { t: 2.0, pos: [4.8, 2.9, 10.5], look: [-2.5, 1.4, -2], fov: 54 },
-    { t: 3.6, pos: [2.2, 2.5, 8.6], look: [3.4, 1.7, 4.6], fov: 52 },
-    { t: 4.5, pos: [2.05, 2.45, 8.35], look: [3.4, 1.7, 4.6], fov: 52 } ],
-  [ { t: 0, pos: [3.9, 3.5, 8.8], look: [0, 1.5, 1.1], fov: 55 },
-    { t: 1.6, pos: [2.7, 3.1, 7.0], look: [0, 1.5, 1.2], fov: 53 },
-    { t: 3.1, pos: [1.7, 3.15, 5.9], look: [0, 1.6, 1.35], fov: 51 },
-    { t: 4.5, pos: [1.55, 3.1, 5.6], look: [0, 1.62, 1.35], fov: 51 } ],
-  [ { t: 0, pos: [-2.6, 2.8, 9.6], look: [-6.6, 1.5, 3.2], fov: 54 },
-    { t: 1.4, pos: [0.6, 2.9, 10.4], look: [-3.6, 1.5, 2.6], fov: 54 },
-    { t: 2.6, pos: [1.3, 2.75, 8.9], look: [-1.25, 1.6, 1.2], fov: 53 },
-    { t: 3.8, pos: [1.6, 2.6, 7.7], look: [-1.15, 1.7, 0.8], fov: 52 },
-    { t: 4.6, pos: [1.15, 2.42, 6.5], look: [-1.4, 1.85, 1.0], fov: 51 },
-    { t: 5.0, pos: [1.1, 2.4, 6.4], look: [-1.4, 1.85, 1.0], fov: 51 } ],
-  [ { t: 0, pos: [3.8, 2.9, 11.5], look: [-3.5, 1.6, 4], fov: 55 },
-    { t: 1.8, pos: [2.6, 2.6, 6.5], look: [-2.5, 1.5, -1], fov: 53 },
-    { t: 3.4, pos: [2.2, 2.5, 0.5], look: [-2.2, 1.5, -7], fov: 53 },
-    { t: 4.5, pos: [3.4, 3.4, -3.5], look: [-1, 1.6, -13], fov: 56 } ],
+  [ { t: 0, pos: [4.2, 2.7, 10.5], look: [-0.8, 1.35, 1.5], fov: 55 },
+    { t: 2.0, pos: [3.4, 2.4, 8.2], look: [-1.8, 1.3, -1.5], fov: 53 },
+    { t: 3.6, pos: [1.2, 2.2, 7.4], look: [2.2, 1.6, 3.8], fov: 52 },
+    { t: 4.5, pos: [1.1, 2.16, 7.2], look: [2.2, 1.6, 3.8], fov: 52 } ],
+  [ { t: 0, pos: [3.1, 2.7, 7.2], look: [0, 1.4, 1.1], fov: 54 },
+    { t: 1.6, pos: [2.3, 2.5, 5.9], look: [0, 1.42, 1.2], fov: 52 },
+    { t: 3.1, pos: [1.45, 2.45, 5.0], look: [0, 1.5, 1.35], fov: 51 },
+    { t: 4.5, pos: [1.35, 2.42, 4.8], look: [0, 1.52, 1.35], fov: 51 } ],
+  [ { t: 0, pos: [-1.2, 2.35, 7.6], look: [-3.6, 1.4, 2.6], fov: 53 },
+    { t: 1.4, pos: [0.7, 2.4, 8.2], look: [-2.4, 1.4, 2.0], fov: 53 },
+    { t: 2.6, pos: [1.15, 2.3, 7.0], look: [-1.0, 1.5, 1.0], fov: 52 },
+    { t: 3.8, pos: [1.35, 2.2, 6.1], look: [-0.95, 1.58, 0.7], fov: 51 },
+    { t: 4.6, pos: [1.0, 2.1, 5.2], look: [-1.15, 1.68, 0.85], fov: 50 },
+    { t: 5.0, pos: [0.96, 2.08, 5.1], look: [-1.15, 1.68, 0.85], fov: 50 } ],
+  [ { t: 0, pos: [3.0, 2.5, 9.5], look: [-2.2, 1.45, 3], fov: 54 },
+    { t: 1.8, pos: [2.2, 2.3, 5.2], look: [-1.8, 1.4, -1], fov: 52 },
+    { t: 3.4, pos: [1.9, 2.25, -0.5], look: [-1.6, 1.4, -6], fov: 52 },
+    { t: 4.5, pos: [2.8, 2.7, -3.2], look: [-0.8, 1.45, -10], fov: 55 } ],
   [ { t: 0, pos: [7.5, 4.2, 16], look: [-1, 1.8, 0], fov: 57 },
     { t: 1.7, pos: [4.6, 3.0, 10.5], look: [0.4, 1.7, 1.5], fov: 54 },
     { t: 3.0, pos: [2.2, 2.4, 6.4], look: [0.6, 1.75, 2.2], fov: 50 },
     { t: 3.5, pos: [2.05, 2.35, 6.1], look: [0.6, 1.75, 2.2], fov: 50 } ],
-  [ { t: 0, pos: [4.4, 2.9, 8.2], look: [0, 1.5, 0.4], fov: 54 },
-    { t: 1.5, pos: [2.4, 2.4, 5.2], look: [0, 1.65, 0.5], fov: 51 },
-    { t: 2.6, pos: [1.25, 2.15, 3.4], look: [0, 1.8, 0.6], fov: 49 },
-    { t: 3.0, pos: [1.15, 2.12, 3.25], look: [0, 1.8, 0.6], fov: 49 } ],
-  [ { t: 0, pos: [5.8, 3.5, 11], look: [-3.2, 1.6, -1.4], fov: 55 },
-    { t: 1.7, pos: [4.4, 3.1, 8.4], look: [-1.8, 1.65, -2.0], fov: 53 },
-    { t: 3.0, pos: [0.7, 2.5, 2.0], look: [4.15, 2.0, -4.85], fov: 52 },
-    { t: 4.0, pos: [1.35, 2.35, -0.7], look: [4.45, 2.05, -5.0], fov: 50 },
-    { t: 4.5, pos: [1.3, 2.33, -0.85], look: [4.45, 2.05, -5.0], fov: 50 } ],
+  [ { t: 0, pos: [3.6, 2.45, 6.8], look: [0, 1.45, 0.4], fov: 53 },
+    { t: 1.5, pos: [2.1, 2.15, 4.6], look: [0, 1.58, 0.5], fov: 50 },
+    { t: 2.6, pos: [1.15, 1.98, 3.15], look: [0, 1.72, 0.6], fov: 49 },
+    { t: 3.0, pos: [1.06, 1.96, 3.02], look: [0, 1.72, 0.6], fov: 49 } ],
+  [ { t: 0, pos: [4.6, 2.7, 8.6], look: [-2.4, 1.45, -1.1], fov: 54 },
+    { t: 1.7, pos: [3.6, 2.45, 6.8], look: [-1.4, 1.5, -1.6], fov: 52 },
+    { t: 3.0, pos: [0.5, 2.15, 1.4], look: [2.95, 1.85, -3.3], fov: 51 },
+    { t: 4.0, pos: [1.05, 2.05, -0.6], look: [3.1, 1.88, -3.4], fov: 50 },
+    { t: 4.5, pos: [1.0, 2.03, -0.72], look: [3.1, 1.88, -3.4], fov: 50 } ],
   [ { t: 0, pos: [10.5, 4.3, 16.5], look: [0, 1.6, 4], fov: 56 },
     { t: 1.8, pos: [7.0, 3.4, 12.6], look: [0.2, 1.6, 4], fov: 54 },
     { t: 3.4, pos: [-6.0, 3.05, 12.6], look: [0.2, 1.65, 4], fov: 53 },
     { t: 4.5, pos: [-6.3, 3.15, 13.0], look: [0.2, 1.65, 4], fov: 53 } ],
-  [ { t: 0, pos: [5.2, 3.4, 11], look: [0, 1.8, -1], fov: 55 },
-    { t: 1.25, pos: [3.6, 2.8, 8.2], look: [0, 1.8, -1], fov: 53 },
-    { t: 1.35, pos: [5.0, 3.2, 10.5], look: [0.6, 1.9, -2.5], fov: 54 },
-    { t: 2.6, pos: [3.4, 2.7, 7.8], look: [0.6, 1.95, -2.5], fov: 52 },
-    { t: 2.7, pos: [5.4, 3.5, 11.5], look: [0, 1.9, -1], fov: 55 },
-    { t: 4.0, pos: [3.7, 2.9, 8.6], look: [0, 1.9, -1], fov: 53 } ],
+  [ { t: 0, pos: [4.0, 2.7, 8.4], look: [0, 1.65, -0.8], fov: 54 },
+    { t: 1.25, pos: [3.0, 2.4, 6.6], look: [0, 1.65, -0.8], fov: 52 },
+    { t: 1.35, pos: [3.9, 2.55, 8.0], look: [0.4, 1.7, -2.0], fov: 53 },
+    { t: 2.6, pos: [2.9, 2.35, 6.2], look: [0.4, 1.72, -2.0], fov: 51 },
+    { t: 2.7, pos: [4.1, 2.75, 8.8], look: [0, 1.7, -0.8], fov: 54 },
+    { t: 4.0, pos: [3.1, 2.45, 6.9], look: [0, 1.7, -0.8], fov: 52 } ],
   [ { t: 0, pos: [10, 5.0, 19.5], look: [0, 1.8, 1], fov: 57 },
     { t: 1.6, pos: [8.4, 4.6, 17], look: [0, 1.8, 0], fov: 56 },
     { t: 3.2, pos: [13, 8.5, 26], look: [0, 3.5, -10], fov: 58 },
@@ -1900,36 +1901,36 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
   if (idx === 0) { // hook operasi
     g.add(opRoom(t, 1));
     tablePatient(g, t, cam, FACES_K.ngantuk);
-    const pos: [number, number, number] = [-2.05, 0, 0.85];
-    const toolHand: [number, number, number] = [-0.55, 2.05 + Math.sin(t * 3.2) * 0.05, -0.30];
+    const pos: [number, number, number] = [-1.5, 0, 0.6];
+    const toolHand: [number, number, number] = [-0.38, 1.78 + Math.sin(t * 3.2) * 0.04, -0.28];
     const p = idlePose(gazePose("pegangDua", 0.85, demaraFace(0, lt), 0.85, 0.24), t, 0.7, 0.55);
     p.head = { turn: 0.85, tilt: 0.24 };
     p.handR = handLocal(toolHand, pos, HS);
-    p.handL = handLocal([-1.05, 1.85, 0.45], pos, HS);
+    p.handL = handLocal([-0.78, 1.62, 0.35], pos, HS);
     p.lean = [0, 0.16];
     g.add(dchar({ style: "demara", faceVar: "kumisTipis", hat: "none", pos, pose: p, t, phase: 0.7 }, cam));
     scalpel(g, toolHand);
-    const npos: [number, number, number] = [1.95, 0, 0.75];
+    const npos: [number, number, number] = [1.5, 0, 0.6];
     const np = idlePose(gazePose("pegangDua", -0.85, faceAt([[0, FACES.datar], [4, FACES.senyum]], lt, 53), -0.85), t, 2.0, 0.7);
     np.head = { turn: -0.85 };
-    np.handR = handLocal([1.5, 1.28, 0.3], npos, 0.60);
-    np.handL = handLocal([1.5, 1.28, 1.2], npos, 0.60);
+    np.handR = handLocal([1.12, 1.18, 0.22], npos, 0.60);
+    np.handL = handLocal([1.12, 1.18, 0.98], npos, 0.60);
     g.add(dchar({ style: "perawat", faceVar: "tahiLalat", hat: "perawat", pos: npos, scale: 0.60, pose: np, t, phase: 2.0 }, cam));
-    g.add(box(0.85, 0.09, 1.15, MAT.steel, 1.47, 1.36, 0.75));
-    g.add(cyl(0.16, 0.13, 0.3, MAT.white, 1.47, 1.56, 0.75, 14));
+    g.add(box(0.68, 0.08, 0.92, MAT.steel, 1.1, 1.25, 0.6));
+    g.add(cyl(0.13, 0.1, 0.24, MAT.white, 1.1, 1.41, 0.6, 14));
     // perawat kedua latar + pelaut bawa tandu jauh (kedalaman interior)
-    const p2: [number, number, number] = [6.8, 0, -4.6];
+    const p2: [number, number, number] = [4.1, 0, -3.1];
     const pp = idlePose(gazePose("pegangDua", -0.6, FACES.datar, -0.6, 0.15), t, 3.3, 0.7);
     pp.head = { turn: -0.6, tilt: 0.15 };
     g.add(dchar({ style: "perawat", faceVar: "bintik", hat: "perawat", pos: p2, scale: 0.58, pose: pp, t, phase: 3.3 }, cam));
   } else if (idx === 1) { // ijazah palsu
     g.add(cabin(t));
-    const pos: [number, number, number] = [0.1, 0, -2.35];
+    const pos: [number, number, number] = [0, 0, -1.65];
     const gazeU = rampM(lt, 1.9, 2.5);
-    const headTurn = angLerp(headingTo([0.1, -2.35], [-1.6, -4.8]), headingTo([0.1, -2.35], [cam[0], cam[2]]), gazeU);
+    const headTurn = angLerp(headingTo([0, -1.65], [-1.15, -3.4]), headingTo([0, -1.65], [cam[0], cam[2]]), gazeU);
     const p = idlePose(gazePose("diri", -0.35, demaraFace(1, lt), headTurn), t, 0.7, 0.8);
     p.head = { turn: headTurn, tilt: -0.05 + gazeU * 0.08 };
-    p.handR = handLocal([-0.55, 1.55, -2.95], pos, HS); // menunjuk ijazah
+    p.handR = handLocal([-0.5, 1.72, -2.35], pos, HS); // menunjuk ijazah
     g.add(dchar({ style: "demara", faceVar: "kumisTipis", hat: "none", pos, pose: p, t, phase: 0.7 }, cam));
   } else if (idx === 2) { // naik kapal, salaman kapten, papan DR CYR
     g.add(shipDeck(t));
@@ -1963,39 +1964,39 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
   } else if (idx === 3) { // 16 terluka diusung masuk bangsal
     g.add(ward());
     for (let i = 0; i < 6; i++) {
-      patientInBed(g, -5.6, 5 - i * 4.6, t, cam, { face: FACES_K.ngantuk, phase: i * 2 + 1, blanket: ["#3a6ea8", "#7fd4c9", "#e8a0b8"][i % 3] });
-      patientInBed(g, 5.6, 0.4 - i * 4.6, t, cam, { face: FACES_K.sedih, phase: i * 2 + 2, blanket: ["#5b8fc9", "#e8a0b8", "#3a6ea8"][i % 3] });
+      patientInBed(g, -3.3, 4 - i * 3.0, t, cam, { face: FACES_K.ngantuk, phase: i * 2 + 1, blanket: ["#3a6ea8", "#7fd4c9", "#e8a0b8"][i % 3] });
+      patientInBed(g, 3.3, 1.0 - i * 3.0, t, cam, { face: FACES_K.sedih, phase: i * 2 + 2, blanket: ["#5b8fc9", "#e8a0b8", "#3a6ea8"][i % 3] });
     }
     // 4 tandu masuk lorong tengah (total terluka 12 di ranjang + 4 tandu = 16)
     for (let s = 0; s < 4; s++) {
-      const zz = 9.5 - lt * 1.55 - s * 4.4;
-      const xx = (s % 2 ? 1.55 : -1.55);
-      g.add(box(1.25, 0.14, 3.3, std({ color: "#7d8a52" }), xx, 1.02, zz));
+      const zz = 8.2 - lt * 1.35 - s * 3.4;
+      const xx = (s % 2 ? 1.25 : -1.25);
+      g.add(box(0.95, 0.12, 2.3, std({ color: "#7d8a52" }), xx, 0.95, zz));
       for (const sgn of [-1, 1]) {
-        const bpos: [number, number, number] = [xx, 0, zz + sgn * 2.05];
+        const bpos: [number, number, number] = [xx, 0, zz + sgn * 1.5];
         const heading = Math.PI;
         const bp = gaitPose(gazePose("pegangDua", heading, FACES.fokus, heading, 0.12), t, 7.6, 0.7, s + sgn);
         bp.head = { turn: heading, tilt: 0.12 };
-        bp.handR = handLocal([xx + 0.42, 1.02, zz + sgn * 1.62], bpos, 0.60);
-        bp.handL = handLocal([xx - 0.42, 1.02, zz + sgn * 1.62], bpos, 0.60);
+        bp.handR = handLocal([xx + 0.34, 0.95, zz + sgn * 1.12], bpos, 0.60);
+        bp.handL = handLocal([xx - 0.34, 0.95, zz + sgn * 1.12], bpos, 0.60);
         g.add(dchar({ style: sgn < 0 ? "pelaut" : "pelaut2", faceVar: s % 2 ? "kumisTebal" : "alisTebal",
           hat: "pelaut", pos: bpos, scale: 0.60, pose: bp, t, phase: s * 2 + sgn }, cam));
       }
-      const ppos: [number, number, number] = [xx, 0.62, zz - 0.95];
+      const ppos: [number, number, number] = [xx, 0.55, zz - 0.68];
       const pp = idlePose(gazePose("duduk", Math.PI, FACES_K.ngantuk, Math.PI, 0.15), t, s * 3.1, 0.3);
       pp.head = { turn: Math.PI, tilt: 0.15 }; pp.lean = [0, -0.5];
       g.add(dchar({ style: "pasien", faceVar: "perban", hat: "none", pos: ppos, scale: 0.58, pose: pp, t, phase: s * 3.1 }, cam));
-      g.add(box(1.15, 0.26, 1.9, std({ color: "#5b8fc9" }), xx, 1.22, zz + 0.55));
+      g.add(box(0.9, 0.22, 1.4, std({ color: "#5b8fc9" }), xx, 1.1, zz + 0.4));
     }
-    const dPos: [number, number, number] = [3.4, 0, 4.6];
-    const dp = idlePose(gazePose("diri", -0.7, demaraFace(3, lt), headingTo([3.4, 4.6], [-1.5, 6.5]), 0.05), t, 0.7, 0.45);
-    dp.head = { turn: headingTo([3.4, 4.6], [-1.5, 6.5]), tilt: 0.05 };
-    dp.handR = handLocal([3.05, 1.95, 4.15], dPos, HS); // tangan ke dahi panik
+    const dPos: [number, number, number] = [2.2, 0, 3.8];
+    const dp = idlePose(gazePose("diri", -0.7, demaraFace(3, lt), headingTo([2.2, 3.8], [-1.2, 5.4]), 0.05), t, 0.7, 0.45);
+    dp.head = { turn: headingTo([2.2, 3.8], [-1.2, 5.4]), tilt: 0.05 };
+    dp.handR = handLocal([1.9, 1.95, 3.4], dPos, HS); // tangan ke dahi panik
     g.add(dchar({ style: "demara", faceVar: "kumisTipis", hat: "none", pos: dPos, pose: dp, t, phase: 0.7 }, cam));
-    if (lt > 2.2) g.add(sweat([3.4, 0, 4.6], t, 4));
-    const npos: [number, number, number] = [4.85, 0, 5.9];
-    const np = idlePose(gazePose("pegangDua", headingTo([4.85, 5.9], [3.4, 4.6]), faceAt([[0, FACES_K.pucat], [4.5, FACES_K.tidakPercaya]], lt, 53), headingTo([4.85, 5.9], [3.4, 4.6])), t, 2.0, 0.6);
-    np.head = { turn: headingTo([4.85, 5.9], [3.4, 4.6]) };
+    if (lt > 2.2) g.add(sweat([2.2, 0, 3.8], t, 4));
+    const npos: [number, number, number] = [3.45, 0, 5.0];
+    const np = idlePose(gazePose("pegangDua", headingTo([3.45, 5.0], [2.2, 3.8]), faceAt([[0, FACES_K.pucat], [4.5, FACES_K.tidakPercaya]], lt, 53), headingTo([3.45, 5.0], [2.2, 3.8])), t, 2.0, 0.6);
+    np.head = { turn: headingTo([3.45, 5.0], [2.2, 3.8]) };
     g.add(dchar({ style: "perawat", faceVar: "tahiLalat", hat: "perawat", pos: npos, scale: 0.60, pose: np, t, phase: 2.0 }, cam));
   } else if (idx === 4) { // baca buku panik
     g.add(cabin(t));
@@ -2004,13 +2005,13 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     const p = idlePose(gazePose("duduk", Math.PI, demaraFace(4, lt), Math.PI + readSway, 0.30), t, 0.7, 0.5);
     p.head = { turn: Math.PI + readSway, tilt: 0.30 };
     p.lean = [Math.sin(t * 2.3) * 0.05, 0.24];
-    p.handR = handLocal([0.82, 1.42, 1.42], pos, HS);
-    p.handL = handLocal([-0.82, 1.42, 1.42], pos, HS);
+    p.handR = handLocal([0.72, 1.36, 1.42], pos, HS);
+    p.handL = handLocal([-0.72, 1.36, 1.42], pos, HS);
     g.add(dchar({ style: "demara", faceVar: "kumisTipis", hat: "none", pos, pose: p, t, phase: 0.7 }, cam));
     g.add(sweat([0, 0.42, 2.15], t, 6));
     // buku tebal terbuka di meja, tangan di tepi halaman, halaman berbalik cepat
     const bookG = new THREE.Group();
-    bookG.position.set(0, 1.58, 1.30); bookG.rotation.x = -0.18; bookG.scale.setScalar(1.25);
+    bookG.position.set(0, 1.5, 1.3); bookG.rotation.x = -0.18; bookG.scale.setScalar(1.1);
     const cover = box(1.7, 1.3, 0.14, std({ color: "#7d2e1e" }), 0, 0, -0.06); bookG.add(cover);
     for (const sgn of [-1, 1]) {
       const page = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 1.15), std({ map: bookPageTex(), side: THREE.DoubleSide }));
@@ -2034,12 +2035,12 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     // lintasan Demara: wastafel -> jalan -> posisi operasi
     let dPos: [number, number, number];
     let heading: number;
-    if (lt < 1.25) { dPos = [-6.8, 0, 4.15]; heading = Math.PI; }
+    if (lt < 1.25) { dPos = [-3.7, 0, 3.15]; heading = Math.PI; }
     else if (lt < 2.25) {
       const u = rampM(lt, 1.25, 2.25);
-      dPos = [lerpN(-6.8, -2.3, u), 0, lerpN(4.15, 1.55, u)];
-      heading = headingTo([dPos[0], dPos[2]], [-2.3, 1.55]);
-    } else { dPos = [-2.3, 0, 1.55]; heading = 0.85; }
+      dPos = [lerpN(-3.7, -1.65, u), 0, lerpN(3.15, 1.25, u)];
+      heading = headingTo([dPos[0], dPos[2]], [-1.65, 1.25]);
+    } else { dPos = [-1.65, 0, 1.25]; heading = 0.85; }
     const gloveU = rampM(lt, 2.35, 3.3);
     const toolU = rampM(lt, 3.55, 4.15);
     let dp: Pose3;
@@ -2051,30 +2052,30 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     dp.head = { turn: heading, tilt: lt < 1.25 ? 0.26 : 0.14 };
     if (lt < 1.25) { // tangan di bawah keran, digosok bergantian
       const rub = Math.sin(t * 11) * 0.13;
-      dp.handR = handLocal([-6.8 + rub, 1.72, 2.62], dPos, HS);
-      dp.handL = handLocal([-6.8 - rub, 1.66, 2.62], dPos, HS);
-      const stream = cyl(0.045, 0.06, 0.42, std({ color: "#7fd4f7", transparent: true, opacity: 0.85 }), -6.8, 1.86, 2.62, 10);
+      dp.handR = handLocal([-3.7 + rub, 1.3, 2.22], dPos, HS);
+      dp.handL = handLocal([-3.7 - rub, 1.25, 2.22], dPos, HS);
+      const stream = cyl(0.04, 0.055, 0.3, std({ color: "#7fd4f7", transparent: true, opacity: 0.85 }), -3.7, 1.4, 2.22, 10);
       stream.castShadow = false; g.add(stream);
       for (let i = 0; i < 6; i++) {
         const u = (t * 2.4 + i / 6) % 1;
-        const drop = sph(0.04, flat("#aee6fa"), -6.8 + Math.sin(i * 2.7) * (0.12 + u * 0.3), 1.62 + u * 0.22, 2.62 + Math.cos(i * 2.1) * (0.1 + u * 0.25));
+        const drop = sph(0.04, flat("#aee6fa"), -3.7 + Math.sin(i * 2.7) * (0.1 + u * 0.24), 1.2 + u * 0.18, 2.22 + Math.cos(i * 2.1) * (0.08 + u * 0.2));
         drop.castShadow = false; g.add(drop);
       }
-      g.add(sph(0.30, std({ color: "#ffffff", transparent: true, opacity: 0.75 }), -6.8, 1.48, 2.62));
+      g.add(sph(0.24, std({ color: "#ffffff", transparent: true, opacity: 0.75 }), -3.7, 1.1, 2.22));
     } else if (lt >= 2.25 && toolU < 1) { // tangan terangkat menerima sarung
       const raise = rampM(lt, 2.25, 2.6);
-      dp.handR = handLocal(lerpV([dPos[0] + 0.4, 1.2, dPos[2] + 0.3], [-1.55, 1.80, 2.05], raise), dPos, HS);
-      dp.handL = handLocal(lerpV([dPos[0] - 0.35, 1.15, dPos[2] + 0.3], [-1.95, 1.60, 2.25], raise), dPos, HS);
+      dp.handR = handLocal(lerpV([dPos[0] + 0.4, 1.2, dPos[2] + 0.3], [-1.15, 1.72, 1.75], raise), dPos, HS);
+      dp.handL = handLocal(lerpV([dPos[0] - 0.35, 1.15, dPos[2] + 0.3], [-1.5, 1.55, 1.95], raise), dPos, HS);
       if (gloveU > 0.05) { // sarung putih membesar menutupi tangan
         const gs = 0.10 + gloveU * 0.09;
-        g.add(sph(gs, flat("#ffffff"), -1.55, 1.80, 2.05));
-        g.add(sph(gs * 0.92, flat("#ffffff"), -1.95, 1.60, 2.25));
+        g.add(sph(gs, flat("#ffffff"), -1.15, 1.72, 1.75));
+        g.add(sph(gs * 0.92, flat("#ffffff"), -1.5, 1.55, 1.95));
       }
     }
     if (toolU > 0) { // alat operasi di tangan menuju pasien
-      const toolHand = lerpV([-1.55, 1.80, 2.05], [-0.55, 2.08, -0.25], toolU);
+      const toolHand = lerpV([-1.15, 1.72, 1.75], [-0.38, 1.8, -0.25], toolU);
       dp.handR = handLocal(toolHand, dPos, HS);
-      dp.handL = handLocal([-1.35, 1.82, 0.75], dPos, HS);
+      dp.handL = handLocal([-1.0, 1.66, 0.55], dPos, HS);
       g.add(sph(0.17, flat("#ffffff"), toolHand[0], toolHand[1], toolHand[2]));
       scalpel(g, toolHand as [number, number, number]);
     }
@@ -2082,16 +2083,16 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     g.add(dchar({ style: "demara", faceVar: "kumisTipis", hat: "none", pos: dPos, pose: dp, t, phase: 0.7 }, cam));
     // perawat: menunggu -> memakaikan sarung (tangan di sarung Demara) -> mundur bawa nampan
     let nPos: [number, number, number];
-    if (lt < 2.25) nPos = [3.6, 0, 3.4];
-    else if (lt < 3.5) { const u = rampM(lt, 2.25, 2.65); nPos = [lerpN(3.6, -1.05, u), 0, lerpN(3.4, 3.05, u)]; }
-    else { const u = rampM(lt, 3.5, 4.1); nPos = [lerpN(-1.05, 2.6, u), 0, lerpN(3.05, 0.7, u)]; }
+    if (lt < 2.25) nPos = [2.9, 0, 2.9];
+    else if (lt < 3.5) { const u = rampM(lt, 2.25, 2.65); nPos = [lerpN(2.9, -0.75, u), 0, lerpN(2.9, 2.6, u)]; }
+    else { const u = rampM(lt, 3.5, 4.1); nPos = [lerpN(-0.75, 2.1, u), 0, lerpN(2.6, 0.6, u)]; }
     const nHeading = headingTo([nPos[0], nPos[2]], [dPos[0], dPos[2]]);
     const np = idlePose(gazePose("pegangDua", nHeading, faceAt([[0, FACES.datar], [3.4, FACES.fokus], [5, FACES.senyum]], lt, 53), nHeading, 0.14), t, 2.0, 0.6);
     np.head = { turn: nHeading, tilt: 0.14 };
     if (lt >= 2.25 && lt < 3.5) { // tangan perawat memegang sarung di tangan Demara kontak
       const pull = Math.sin(clampM((lt - 2.6) / 0.7) * Math.PI) * 0.10;
-      np.handR = handLocal([-1.48 + pull, 1.74, 2.12], nPos, 0.60);
-      np.handL = handLocal([-1.88 + pull, 1.54, 2.32], nPos, 0.60);
+      np.handR = handLocal([-1.09 + pull, 1.67, 1.82], nPos, 0.60);
+      np.handL = handLocal([-1.44 + pull, 1.5, 2.02], nPos, 0.60);
       np.lean = [0, 0.20];
     } else {
       np.handR = handLocal([nPos[0] - 0.55, 1.30, nPos[2] - 0.35], nPos, 0.60);
@@ -2099,26 +2100,26 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
       g.add(box(0.8, 0.09, 1.05, MAT.steel, nPos[0] - 0.58, 1.38, nPos[2] + 0.05));
     }
     g.add(dchar({ style: "perawat", faceVar: "tahiLalat", hat: "perawat", pos: nPos, scale: 0.60, pose: np, t, phase: 2.0 }, cam));
-    const p2: [number, number, number] = [-4.6, 0, -3.4];
-    const pp = idlePose(gazePose("pegangDua", headingTo([-4.6, -3.4], [0, 0]), FACES.datar, headingTo([-4.6, -3.4], [0, 0])), t, 3.3, 0.7);
-    pp.head = { turn: headingTo([-4.6, -3.4], [0, 0]) };
+    const p2: [number, number, number] = [-3.6, 0, -2.9];
+    const pp = idlePose(gazePose("pegangDua", headingTo([-3.6, -2.9], [0, 0]), FACES.datar, headingTo([-3.6, -2.9], [0, 0])), t, 3.3, 0.7);
+    pp.head = { turn: headingTo([-3.6, -2.9], [0, 0]) };
     g.add(dchar({ style: "perawat", faceVar: "bintik", hat: "perawat", pos: p2, scale: 0.58, pose: pp, t, phase: 3.3 }, cam));
   } else if (idx === 6) { // pasien bangun, deretan bangsal menoleh
     g.add(ward());
-    const dZ = lerpN(6.5, -11, rampM(lt, 0.3, 4.3));
+    const dZ = lerpN(5.5, -8.5, rampM(lt, 0.3, 4.3));
     const dPos: [number, number, number] = [0, 0, dZ];
     for (let i = 0; i < 8; i++) {
-      const bz = 5 - i * 4.6;
+      const bz = 4 - i * 3.0;
       const near = Math.abs(bz - dZ) < 7;
-      patientInBed(g, -5.6, bz, t, cam, { face: near ? FACES.tawa : FACES.senyum, wave: near ? 1 : 0,
+      patientInBed(g, -3.3, bz, t, cam, { face: near ? FACES.tawa : FACES.senyum, wave: near ? 1 : 0,
         thumb: i === 0 ? 1 : 0, lookAt: [0, dZ], phase: i * 2 + 1, blanket: ["#3a6ea8", "#7fd4c9", "#e8a0b8", "#5b8fc9"][i % 4] });
-      patientInBed(g, 5.6, bz, t, cam, { face: near ? FACES.senangJelas : FACES.senyum, wave: near ? 1 : 0,
+      patientInBed(g, 3.3, bz, t, cam, { face: near ? FACES.senangJelas : FACES.senyum, wave: near ? 1 : 0,
         lookAt: [0, dZ], phase: i * 2 + 2, blanket: ["#5b8fc9", "#e8a0b8", "#3a6ea8", "#7fd4c9"][i % 4] });
     }
     const heading = Math.PI;
     const dp = gaitPose(gazePose("jalan", heading, demaraFace(6, lt),
-      headingTo([0, dZ], [lt < 2.2 ? -5.6 : 5.6, dZ - 4])), t, 7.6, 0.85, 0.7);
-    dp.head = { turn: headingTo([0, dZ], [lt < 2.2 ? -5.6 : 5.6, dZ - 4]) };
+      headingTo([0, dZ], [lt < 2.2 ? -3.3 : 3.3, dZ - 3])), t, 7.6, 0.85, 0.7);
+    dp.head = { turn: headingTo([0, dZ], [lt < 2.2 ? -3.3 : 3.3, dZ - 3]) };
     dp.handR = handLocal([0.62, 2.0 + Math.sin(t * 7) * 0.12, dZ - 0.3], dPos, HS); // melambai balik
     g.add(dchar({ style: "demara", faceVar: "kumisTipis", hat: "none", pos: dPos, pose: dp, t, phase: 0.7 }, cam));
     const npos: [number, number, number] = [1.7, 0, dZ + 1.6];
@@ -2211,53 +2212,53 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
       g.add(dchar({ style: i % 2 ? "warga" : "warga2", faceVar: i % 2 ? "tahiLalat" : "bintik",
         hat: i % 2 ? "sanggul" : "peci", pos, scale: 0.60, pose: p, t, phase: i * 2.1 }, cam));
     }
-    tablePatient(g, t, cam, FACES_K.sedih, -4.6, -1.2, 1.56);
+    tablePatient(g, t, cam, FACES_K.sedih, -3.2, -0.8, 1.38);
     const ring = lt > 1.55 && lt < 3.1;
     if (ring) { // lonceng bergetar + gelombang bunyi
       for (const dx of [-0.24, 0.24])
         g.add(sph(0.19, std({ color: "#ffcf00", metalness: 0.6, roughness: 0.3, emissive: "#7a5210", emissiveIntensity: 0.8 }),
-          4.9 + dx + Math.sin(t * 55) * 0.03, 3.55, -5.58));
+          3.3 + dx * 0.7 + Math.sin(t * 55) * 0.03, 2.34, -3.64));
       for (let i = 0; i < 3; i++) {
         const u = (t * 1.8 + i / 3) % 1;
         const wave = new THREE.Mesh(new THREE.TorusGeometry(0.35 + u * 0.85, 0.035, 8, 28),
           new THREE.MeshBasicMaterial({ color: "#f52a1c", transparent: true, opacity: 0.85 - u * 0.7, toneMapped: false }));
-        wave.position.set(4.9, 3.55, -5.35); wave.castShadow = false; g.add(wave);
+        wave.position.set(3.3, 2.34, -3.45); wave.castShadow = false; g.add(wave);
       }
     }
     // lintasan Cyr: periksa pasien -> dengar -> jalan ke telepon -> angkat
     let cPos: [number, number, number];
-    if (lt < 1.9) cPos = [-2.9, 0, -1.0];
-    else if (lt < 3.0) { const u = rampM(lt, 1.9, 3.0); cPos = [lerpN(-2.9, 4.05, u), 0, lerpN(-1.0, -4.55, u)]; }
-    else cPos = [4.05, 0, -4.55];
+    if (lt < 1.9) cPos = [-1.95, 0, -0.65];
+    else if (lt < 3.0) { const u = rampM(lt, 1.9, 3.0); cPos = [lerpN(-1.95, 2.7, u), 0, lerpN(-0.65, -3.0, u)]; }
+    else cPos = [2.7, 0, -3.0];
     const examine = lt < 1.9;
     const answerU = rampM(lt, 3.05, 3.5);
-    const heading = examine ? headingTo([-2.9, -1.0], [-4.6, -1.7])
-      : lt < 3.0 ? headingTo([cPos[0], cPos[2]], [4.05, -4.55]) : headingTo([4.05, -4.55], [4.9, -5.75]);
+    const heading = examine ? headingTo([-1.95, -0.65], [-3.2, -1.15])
+      : lt < 3.0 ? headingTo([cPos[0], cPos[2]], [2.7, -3.0]) : headingTo([2.7, -3.0], [3.3, -3.78]);
     const cFace = faceAt([[0, FACES.fokus], [1.7, FACES_K.bingung], [3.4, FACES_K.tidakPercaya], [4.5, FACES_K.bingung]], lt, 97);
     let cp: Pose3;
     if (lt >= 1.9 && lt < 3.0) cp = gaitPose(gazePose("jalan", heading, cFace, heading), t, 8.4, 0.95, 1.1);
     else cp = idlePose(gazePose("pegangDua", heading, cFace, heading, examine ? 0.2 : 0.05), t, 1.1, 0.55);
     cp.head = { turn: heading, tilt: examine ? 0.2 : 0.05 };
     if (examine) { // stetoskop: tangan di dada pasien kontak, tabung ke telinga
-      const chest: [number, number, number] = [-4.45, 2.02, -1.85];
+      const chest: [number, number, number] = [-3.08, 1.74, -1.2];
       cp.handR = handLocal(chest, cPos, 0.60);
-      cp.handL = handLocal([-3.55, 1.35, -0.55], cPos, 0.60);
+      cp.handL = handLocal([-2.5, 1.28, -0.25], cPos, 0.60);
       cp.lean = [0, 0.20];
       g.add(cyl(0.14, 0.17, 0.10, MAT.iron, chest[0], chest[1], chest[2], 16));
-      g.add(tube([V3(...chest), V3(-3.7, 2.3, -1.3), V3(-3.15, 1.95, -1.05)], 0.035, MAT.dark));
+      g.add(tube([V3(...chest), V3(-2.65, 2.0, -0.9), V3(-2.18, 1.82, -0.72)], 0.032, MAT.dark));
     } else if (answerU > 0) { // gagang telepon di telinga kontak
-      const ear: [number, number, number] = [4.32, 1.98, -4.78];
-      const receiver = lerpV([4.55, 2.75, -5.62], ear, answerU);
+      const ear: [number, number, number] = [2.95, 1.88, -3.22];
+      const receiver = lerpV([3.22, 1.95, -3.68], ear, answerU);
       cp.handR = handLocal(receiver, cPos, 0.60);
-      cp.handL = handLocal([3.75, 1.25, -4.15], cPos, 0.60);
+      cp.handL = handLocal([2.42, 1.2, -2.62], cPos, 0.60);
       const rec = box(0.16, 0.62, 0.24, MAT.dark, receiver[0], receiver[1], receiver[2]);
       rec.rotation.z = 0.25; rec.rotation.x = -0.3; g.add(rec);
       g.add(sph(0.15, MAT.dark, receiver[0], receiver[1] + 0.34, receiver[2]));
       g.add(sph(0.15, MAT.dark, receiver[0], receiver[1] - 0.34, receiver[2]));
-      g.add(tube([V3(4.9, 2.35, -5.7), V3(4.65, 1.75 + Math.sin(t * 6) * 0.05, -5.35), V3(receiver[0], receiver[1] - 0.36, receiver[2])], 0.028, MAT.dark));
+      g.add(tube([V3(3.3, 1.55, -3.72), V3(3.12, 1.25 + Math.sin(t * 6) * 0.04, -3.45), V3(receiver[0], receiver[1] - 0.36, receiver[2])], 0.026, MAT.dark));
     }
     g.add(dchar({ style: "cyr", faceVar: "kumisAbuKacamata", hat: "none", pos: cPos, scale: 0.60, pose: cp, t, phase: 1.1 }, cam));
-    if (lt >= 3.5) g.add(sweat([4.05, 0, -4.55], t, 3));
+    if (lt >= 3.5) g.add(sweat([2.7, 0, -3.0], t, 3));
   } else if (idx === 10) { // borgol dek
     g.add(shipDeck(t));
     deckNPCs(g, t, cam, [0, 4]);
@@ -2306,35 +2307,35 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
   } else if (idx === 11) { // ganti kostum cepat
     const kind = lt < 1.32 ? "biarawan" : lt < 2.67 ? "guru" : "sipir";
     g.add(costumeSet(kind, t));
-    const dPos: [number, number, number] = [0, 0, kind === "guru" ? -2.6 : 0.5];
+    const dPos: [number, number, number] = [0, 0, kind === "guru" ? -2.3 : 0.5];
     const style = kind === "biarawan" ? "biarawan" : kind === "guru" ? "guru" : "sipir";
     const hat: HatKind = kind === "biarawan" ? "hood" : kind === "sipir" ? "polisi" : "none";
     const p = idlePose(gazePose("pegangDua", kind === "guru" ? 2.6 : 0.3, demaraFace(11, lt),
-      kind === "guru" ? headingTo([0, -2.6], [1.8, -6]) : 0.3), t, 0.7, 0.7);
-    p.head = { turn: kind === "guru" ? headingTo([0, -2.6], [1.8, -6]) : 0.3 };
+      kind === "guru" ? headingTo([0, -2.3], [1.2, -3.9]) : 0.3), t, 0.7, 0.7);
+    p.head = { turn: kind === "guru" ? headingTo([0, -2.3], [1.2, -3.9]) : 0.3 };
     if (kind === "biarawan") { // tangan berdoa kontak + buku doa
       p.handR = handLocal([0.14, 1.62, 1.12], dPos, HS);
       p.handL = handLocal([-0.10, 1.62, 1.14], dPos, HS);
       g.add(box(0.5, 0.68, 0.14, std({ color: "#7d2e1e" }), 0.02, 1.42, 1.18));
       for (let i = 0; i < 5; i++) {
-        const pos: [number, number, number] = [-4.6 + (i % 2) * 9.2, 0, 2.5 - Math.floor(i / 2) * 2.6];
+        const pos: [number, number, number] = [-3.1 + (i % 2) * 6.2, 0, 2.2 - Math.floor(i / 2) * 1.7];
         const mp = idlePose(gazePose("pegangDua", 0.1, FACES_K.tenang, 0.1, 0.22), t, i * 2.2, 0.5);
         mp.head = { turn: 0.1, tilt: 0.22 };
         g.add(dchar({ style: "biarawan", faceVar: i % 2 ? "janggutPutih" : "kumisAbu", hat: "hood", pos, scale: 0.60, pose: mp, t, phase: i * 2.2 }, cam));
       }
     } else if (kind === "guru") { // tangan kapur menyentuh papan
-      const chalk: [number, number, number] = [1.55, 2.55, -5.92];
+      const chalk: [number, number, number] = [1.15, 2.25, -3.78];
       p.handR = handLocal(chalk, dPos, HS);
-      p.handL = handLocal([-0.55, 1.25, -2.05], dPos, HS);
+      p.handL = handLocal([-0.55, 1.25, -1.8], dPos, HS);
       g.add(box(0.07, 0.07, 0.3, MAT.white, chalk[0], chalk[1], chalk[2] + 0.12));
       g.add(sph(0.11, flat("#fffaf2"), chalk[0], chalk[1], chalk[2] + 0.2));
       for (let r = 0; r < 3; r++) for (let cIdx = 0; cIdx < 4; cIdx++) {
-        const dx = -6.6 + cIdx * 4.4, dz = 1.2 + r * 3.1;
-        const pos: [number, number, number] = [dx, 0.28, dz + 1.35];
+        const dx = -4.35 + cIdx * 2.9, dz = 0.4 + r * 2.0;
+        const pos: [number, number, number] = [dx, 0.2, dz + 0.88];
         const kp = idlePose(gazePose("duduk", Math.PI, (r + cIdx) % 3 ? FACES.senyum : FACES.tawa,
-          headingTo([dx, dz + 1.35], [0, -2.6]), -0.08), t, r * 4 + cIdx, 0.7);
-        kp.head = { turn: headingTo([dx, dz + 1.35], [0, -2.6]), tilt: -0.08 };
-        kp.handR = handLocal([dx + 0.55, 1.32, dz + 0.55], pos, 0.46);
+          headingTo([dx, dz + 0.88], [0, -2.3]), -0.08), t, r * 4 + cIdx, 0.7);
+        kp.head = { turn: headingTo([dx, dz + 0.88], [0, -2.3]), tilt: -0.08 };
+        kp.handR = handLocal([dx + 0.42, 1.0, dz + 0.35], pos, 0.46);
         g.add(dchar({ style: (r + cIdx) % 2 ? "warga" : "warga2", faceVar: (r + cIdx) % 3 ? "bintik" : "tahiLalat",
           hat: "none", pos, scale: 0.46, pose: kp, t, phase: r * 4 + cIdx }, cam));
       }
@@ -2350,11 +2351,11 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
         g.add(box(0.2, 0.09, 0.06, std({ color: "#c9962e", metalness: 0.65, roughness: 0.3 }), 0.68 + i * 0.17, 0.98, 1.08));
       }
       for (let i = 0; i < 5; i++) { // tahanan di sel melambai
-        const cx = -8 + i * 4;
-        const pos: [number, number, number] = [cx, 0.35, -6.35];
-        const tp = idlePose(gazePose("angkat", 0.15, FACES.tawa, headingTo([cx, -6.35], [0, 0.5])), t, i * 1.8, 0.8);
-        tp.head = { turn: headingTo([cx, -6.35], [0, 0.5]) };
-        tp.handR = handLocal([cx + 0.55 + Math.sin(t * 7 + i) * 0.14, 2.35, -6.1], pos, 0.58);
+        const cx = -5 + i * 2.5;
+        const pos: [number, number, number] = [cx, 0.12, -4.35];
+        const tp = idlePose(gazePose("angkat", 0.15, FACES.tawa, headingTo([cx, -4.35], [0, 0.5])), t, i * 1.8, 0.8);
+        tp.head = { turn: headingTo([cx, -4.35], [0, 0.5]) };
+        tp.handR = handLocal([cx + 0.45 + Math.sin(t * 7 + i) * 0.12, 2.05, -4.15], pos, 0.58);
         g.add(dchar({ style: "pasien", faceVar: i % 2 ? "janggutHitam" : "gigiEmas", hat: "none", pos, scale: 0.58, pose: tp, t, phase: i * 1.8 }, cam));
       }
     }
@@ -2441,14 +2442,14 @@ function setupScene(idx: number, lt: number): THREE.Scene {
   scene.add(sun);
   scene.add(new THREE.HemisphereLight("#cfe4ff", "#8a97a3", interior ? 1.05 : 1.2));
   const warm = new THREE.PointLight("#ffc478", interior ? 42 : 26, 30, 1.9);
-  warm.position.set(0, 5.5, 4); scene.add(warm);
+  warm.position.set(0, 2.9, 3.2); scene.add(warm);
   if (idx === 5 && lt > 3.35) { // cahaya lampu operasi menyala
     const op = new THREE.PointLight("#ffeeb8", 55 * rampM(lt, 3.35, 3.85), 13, 1.8);
-    op.position.set(0, 4.1, 0.1); scene.add(op);
+    op.position.set(0, 2.45, 0.1); scene.add(op);
   }
   if (idx === 0) {
     const op = new THREE.PointLight("#ffeeb8", 48, 13, 1.8);
-    op.position.set(0, 4.1, 0.1); scene.add(op);
+    op.position.set(0, 2.45, 0.1); scene.add(op);
   }
   return scene;
 }
@@ -2473,11 +2474,14 @@ function renderFrame(gl: THREE.WebGLRenderer, t: number, camOverride?: CamKey) {
 // ---------- komponen: film penuh caption + preview momen kunci ----------
 const PREVIEW_SEGMENTS: { nama: string; start: number }[] = [
   { nama: "shot1-hook", start: 0.4 },
+  { nama: "shot2-ijazah", start: 5.2 },
+  { nama: "shot4-bangsal", start: 24.5 },
   { nama: "shot5-buku", start: 31.2 },
   { nama: "shot6-operasi", start: 39.0 },
+  { nama: "shot7-bangsal-sembuh", start: 43.4 },
+  { nama: "shot9-ibu", start: 55.5 },
   { nama: "shot10-telepon-cyr", start: 62.6 },
-  { nama: "shot11-borgol", start: 68.2 },
-  { nama: "shot13-payoff-dek", start: 83.1 },
+  { nama: "shot12-kostum", start: 75.5 },
 ];
 export const PREVIEW_TOTAL = PREVIEW_SEGMENTS.length * 60;
 function previewTime(frame: number): number {
