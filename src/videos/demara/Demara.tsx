@@ -1123,25 +1123,25 @@ function shipDeck(t: number): THREE.Group {
   // sekoci, ventilator, peti, tong, gulungan tali, tiang lampu dek
   g.add(lifeboat(-12.6, 4.6, -8)); g.add(lifeboat(12.6, 4.6, -8));
   g.add(lifeboat(-12.6, 4.6, -20)); g.add(lifeboat(12.6, 4.6, -20));
-  for (const [vx, vz] of [[-11, 2], [11, 2], [-11, -28], [11, -28], [-6, 22], [6, 22]] as const) {
+  for (const [vx, vz] of [[-12.2, 2], [12.2, 2], [-12.2, -28], [12.2, -28], [-7.2, 24], [7.2, 24]] as const) {
     g.add(cyl(0.42, 0.5, 2.6, MAT.super, vx, 1.3, vz, 14));
     const mouth = sph(0.72, MAT.red, vx, 2.85, vz); mouth.scale.set(1, 0.8, 1); g.add(mouth);
   }
-  g.add(crate(-12.5, 8, 1.3)); g.add(crate(-12.3, 8.2, 1.0, 1.5)); g.add(crate(12.6, 6, 1.2));
-  g.add(crate(-5.5, -31, 1.4)); g.add(crate(6.2, -31.5, 1.1)); g.add(crate(12.4, -14, 1.3));
-  for (const [bx, bz] of [[-13, -2], [13.2, 10], [-7.5, 25], [7.8, -24]] as const) {
+  g.add(crate(-11.7, 8, 1.3)); g.add(crate(-11.7, 8, 1.0, 1.5)); g.add(crate(11.8, 6, 1.2));
+  g.add(crate(-5.5, -31, 1.4)); g.add(crate(6.2, -31.5, 1.1)); g.add(crate(11.8, -14, 1.3));
+  for (const [bx, bz] of [[-12.1, -2], [12.2, 10], [-7.5, 25], [7.8, -24]] as const) {
     g.add(cyl(0.46, 0.42, 1.15, MAT.wood, bx, 0.58, bz, 14));
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.04, 8, 22), MAT.iron);
     ring.rotation.x = Math.PI / 2; ring.position.set(bx, 0.85, bz); g.add(ring);
   }
-  for (const [lx, lz] of [[-13.5, 18], [13.5, 18], [-13.5, -12], [13.5, -12], [-13.5, -32], [13.5, -32]] as const) {
+  for (const [lx, lz] of [[-14.0, 18], [14.0, 18], [-14.0, -12], [14.0, -12], [-14.0, -32], [14.0, -32]] as const) {
     g.add(cyl(0.09, 0.12, 4.6, MAT.iron, lx, 2.3, lz, 10));
     g.add(sph(0.34, MAT.lampGlow, lx, 4.85, lz));
     g.add(cyl(0.05, 0.5, 0.4, MAT.dark, lx, 5.3, lz, 12));
   }
   // palka + tangga turun + papan DR. CYR di dekat gangway
-  g.add(box(7, 0.9, 10, MAT.superDark, 0, 0.45, -6));
-  for (let i = 0; i < 6; i++) g.add(box(7.2, 0.16, 0.5, MAT.woodDark, 0, 0.95, -10.2 + i * 1.7));
+  g.add(box(7, 0.14, 10, MAT.superDark, 0, 0.07, -6));
+  for (let i = 0; i < 6; i++) g.add(box(7.2, 0.07, 0.5, MAT.woodDark, 0, 0.17, -10.2 + i * 1.7));
   return g;
 }
 function gangway(): THREE.Group {
@@ -1281,7 +1281,7 @@ function cabin(t: number): THREE.Group {
   g.add(sph(0.13, MAT.lampGlow, -1.0, 1.95, 0.55));
   for (let i = 0; i < 4; i++) {
     const bk = box(0.68 - i * 0.05, 0.14, 0.92 - i * 0.05,
-      std({ color: ["#7d2e1e", "#14264d", "#0e7c86", "#5d4630"][i] }), 0.95, 1.33 + i * 0.15, 1.0);
+      std({ color: ["#7d2e1e", "#14264d", "#0e7c86", "#5d4630"][i] }), 1.62, 1.33 + i * 0.15, 1.0);
     bk.rotation.y = (i - 1.5) * 0.16; g.add(bk);
   }
   // ranjang tingkat kanan: kasur 2,2 x 1,0
@@ -1388,7 +1388,7 @@ function port(t: number): THREE.Group {
   }
   for (let i = 0; i < 22; i++) {
     const cx = -34 + rnd(i + 7) * 68, cz = -14 + rnd(i + 17) * 26;
-    if (Math.abs(cx) < 7 && cz > -8 && cz < 8) continue;
+    if (cz > -16 && cz < 10 && Math.abs(cx) < 15) continue;
     g.add(crate(cx, cz, 1.1 + rnd(i) * 0.9, rnd(i + 3) > 0.6 ? 1.5 : 0));
   }
   for (const [bx, bz] of [[-9, -13], [10, -14], [-15, 4], [16, 5], [7, 12]] as const)
@@ -1562,14 +1562,14 @@ function costumeSet(kind: "biarawan" | "guru" | "sipir", t: number): THREE.Group
     const s = signPlane("KELAS 3B", 2.8, "#0e7c86", "#ffffff"); s.position.set(-4.7, 2.75, -3.9); g.add(s);
   } else {
     g.add(box(15, 0.3, 12, std({ map: deckTex() }), 0, -0.15, 0));
-    g.add(box(15, 5.4, 0.5, std({ map: wallTex("#6e7a84", "rgba(40,50,60,0.7)") }), 0, 2.7, -5.0));
+    g.add(box(15, 5.4, 0.5, std({ map: wallTex("#6e7a84", "rgba(40,50,60,0.7)") }), 0, 2.7, -5.75));
     for (let lvl = 0; lvl < 2; lvl++) for (let i = 0; i < 6; i++) { // sel pintu 2,3 m
       const cx = -6.25 + i * 2.5, cy = 1.18 + lvl * 2.55;
-      g.add(box(1.75, 2.3, 0.16, MAT.dark, cx, cy, -4.72));
-      for (let b = 0; b < 5; b++) g.add(cyl(0.032, 0.032, 2.3, MAT.iron, cx - 0.68 + b * 0.34, cy, -4.6, 8));
-      g.add(box(2.1, 0.14, 1.0, MAT.iron, cx, cy - 1.22, -4.35));
+      g.add(box(1.75, 2.3, 0.16, MAT.dark, cx, cy, -5.42));
+      for (let b = 0; b < 5; b++) g.add(cyl(0.032, 0.032, 2.3, MAT.iron, cx - 0.68 + b * 0.34, cy, -4.55, 8));
+      g.add(box(2.1, 0.14, 1.0, MAT.iron, cx, cy - 1.22, -4.55));
     }
-    const s = signPlane("PENJARA", 4.2, "#20242e", "#f4efe4"); s.position.set(0, 5.0, -4.65); g.add(s);
+    const s = signPlane("PENJARA", 4.2, "#20242e", "#f4efe4"); s.position.set(0, 5.0, -5.42); g.add(s);
     for (const sx of [-1, 1]) {
       g.add(cyl(0.1, 0.13, 3.4, MAT.iron, sx * 5.6, 1.7, 2.6, 12));
       g.add(sph(0.26, MAT.lampGlow, sx * 5.6, 3.55, 2.6));
@@ -1644,7 +1644,7 @@ function patientInBed(g: THREE.Group, x: number, z: number, t: number, cam: [num
   }
   g.add(dchar({ style: "pasien", faceVar: (o.phase ?? 0) % 2 ? "perban" : "bintik", hat: "none",
     pos, scale: 0.60, pose: p, t, phase: o.phase ?? x }, cam));
-  const blanket = box(1.0, 0.24, 1.65, std({ color: o.blanket ?? "#3a6ea8" }), x, 0.98, z + 0.38);
+  const blanket = box(0.96, 0.16, 1.25, std({ color: o.blanket ?? "#3a6ea8" }), x, 0.90, z + 0.58);
   g.add(blanket);
 }
 function tablePatient(g: THREE.Group, t: number, cam: [number, number, number], face: Face, cx = 0, cz = 0, topY = 1.42) {
@@ -1653,7 +1653,7 @@ function tablePatient(g: THREE.Group, t: number, cam: [number, number, number], 
   p.head = { turn: 0.5, tilt: 0.12 };
   p.lean = [0, -0.42];
   g.add(dchar({ style: "pasien", faceVar: "perban", hat: "none", pos, scale: 0.60, pose: p, t, phase: 4.4 }, cam));
-  g.add(box(0.98, 0.15, 1.45, std({ color: "#7fd4c9" }), cx, topY + 0.02, cz + 0.48));
+  g.add(box(0.94, 0.12, 1.15, std({ color: "#7fd4c9" }), cx, topY - 0.04, cz + 0.62));
   // perban dada + bercak luka kecil terbaca
   g.add(box(0.62, 0.13, 0.5, MAT.white, cx, topY + 0.26, cz - 0.38));
   g.add(sph(0.1, flat("#e54826"), cx + 0.1, topY + 0.33, cz - 0.38));
@@ -1661,12 +1661,12 @@ function tablePatient(g: THREE.Group, t: number, cam: [number, number, number], 
 function deckNPCs(g: THREE.Group, t: number, cam: [number, number, number], focus?: [number, number]) {
   // pelaut tersebar aktivitas berbeda, arah badan/kaki/gaze sinkron
   const walkers: { lane: number; speed: number; off: number; dir: 1 | -1; style: string; fv: FaceVarD }[] = [
-    { lane: -10.5, speed: 0.030, off: 0.15, dir: 1, style: "pelaut", fv: "kumisTebal" },
-    { lane: 10.5, speed: 0.026, off: 0.55, dir: -1, style: "pelaut2", fv: "alisTebal" },
-    { lane: -7.8, speed: 0.022, off: 0.75, dir: -1, style: "pelaut2", fv: "bintik" },
-    { lane: 7.8, speed: 0.034, off: 0.35, dir: 1, style: "pelaut", fv: "janggutHitam" },
-    { lane: -12.2, speed: 0.020, off: 0.9, dir: 1, style: "pelaut", fv: "polos" },
-    { lane: 12.2, speed: 0.024, off: 0.05, dir: -1, style: "pelaut2", fv: "kumisTipis" },
+    { lane: -13.0, speed: 0.030, off: 0.15, dir: 1, style: "pelaut", fv: "kumisTebal" },
+    { lane: 13.0, speed: 0.026, off: 0.55, dir: -1, style: "pelaut2", fv: "alisTebal" },
+    { lane: -5.4, speed: 0.022, off: 0.75, dir: -1, style: "pelaut2", fv: "bintik" },
+    { lane: 5.4, speed: 0.034, off: 0.35, dir: 1, style: "pelaut", fv: "janggutHitam" },
+    { lane: -13.0, speed: 0.020, off: 0.9, dir: 1, style: "pelaut", fv: "polos" },
+    { lane: 13.0, speed: 0.024, off: 0.05, dir: -1, style: "pelaut2", fv: "kumisTipis" },
   ];
   walkers.forEach((w, i) => {
     const u = (t * w.speed + w.off) % 1;
@@ -1679,12 +1679,12 @@ function deckNPCs(g: THREE.Group, t: number, cam: [number, number, number], focu
   });
   // penyapu dek: tangan di gagang sapu, sapu menyentuh dek, gaze ke sapu
   {
-    const pos: [number, number, number] = [-5.8, 0, 9.5];
+    const pos: [number, number, number] = [-7.0, 0, 9.5];
     const sweep = Math.sin(t * 2.6) * 0.55;
-    const broomTip: [number, number, number] = [-5.8 + sweep, 0.06, 10.65];
-    const grip: [number, number, number] = [-5.8 + sweep * 0.45, 1.18, 10.05];
-    const p = idlePose(gazePose("pegangDua", 0.25, FACES.fokus, headingTo([-5.8, 9.5], [broomTip[0], broomTip[2]]), 0.22), t, 8.1, 0.6);
-    p.head = { turn: headingTo([-5.8, 9.5], [broomTip[0], broomTip[2]]), tilt: 0.22 };
+    const broomTip: [number, number, number] = [-7.0 + sweep, 0.06, 10.65];
+    const grip: [number, number, number] = [-7.0 + sweep * 0.45, 1.18, 10.05];
+    const p = idlePose(gazePose("pegangDua", 0.25, FACES.fokus, headingTo([-7.0, 9.5], [broomTip[0], broomTip[2]]), 0.22), t, 8.1, 0.6);
+    p.head = { turn: headingTo([-7.0, 9.5], [broomTip[0], broomTip[2]]), tilt: 0.22 };
     p.handR = handLocal(grip, pos, 0.60);
     p.handL = handLocal([grip[0] - 0.28, grip[1] + 0.34, grip[2] - 0.22], pos, 0.60);
     p.lean = [sweep * 0.16, 0.20];
@@ -1699,15 +1699,15 @@ function deckNPCs(g: THREE.Group, t: number, cam: [number, number, number], focu
     const cz = -14 + Math.sin(t * 0.22) * 3.2;
     const heading = Math.cos(t * 0.22) >= 0 ? 0 : Math.PI;
     for (const sgn of [-1, 1]) {
-      const pos: [number, number, number] = [4.9, bob, cz + sgn * 1.05];
+      const pos: [number, number, number] = [0, bob, cz + sgn * 1.15];
       const p = gaitPose(gazePose("pegangDua", heading, FACES.fokus, heading, 0.1), t, 7.4, 0.55, sgn);
       p.head = { turn: heading, tilt: 0.1 };
-      p.handR = handLocal([5.35, 1.02 + bob, cz + sgn * 0.62], pos, 0.61);
-      p.handL = handLocal([4.45, 1.02 + bob, cz + sgn * 0.62], pos, 0.61);
+      p.handR = handLocal([0.45, 1.02 + bob, cz + sgn * 0.68], pos, 0.61);
+      p.handL = handLocal([-0.45, 1.02 + bob, cz + sgn * 0.68], pos, 0.61);
       g.add(dchar({ style: sgn < 0 ? "pelaut" : "pelaut2", faceVar: sgn < 0 ? "janggutHitam" : "alisTebal",
         hat: "pelaut", pos, scale: 0.61, pose: p, t, phase: sgn * 2 }, cam));
     }
-    g.add(crate(4.9, cz, 1.25, 0.95 + bob));
+    g.add(crate(0, cz, 1.25, 0.95 + bob));
   }
   // penarik tali tiang: tangan membungkus tali, badan condong melawan
   {
@@ -1734,13 +1734,13 @@ function deckNPCs(g: THREE.Group, t: number, cam: [number, number, number], focu
     g.add(box(0.12, 0.85, 0.2, MAT.iron, -11.25, 1.95, 18.15));
   }
   {
-    const pos: [number, number, number] = [11.6, 0, -4.5];
+    const pos: [number, number, number] = [11.9, 0, -4.5];
     const p = idlePose(gazePose("pegangDua", -0.7, FACES.datar, -0.7, 0.2), t, 11.2, 0.6);
     p.head = { turn: -0.7, tilt: 0.2 };
-    p.handR = handLocal([11.05, 1.22, -4.05], pos, 0.60);
-    p.handL = handLocal([10.95, 1.22, -4.85], pos, 0.60);
+    p.handR = handLocal([11.35, 1.22, -4.05], pos, 0.60);
+    p.handL = handLocal([11.25, 1.22, -4.85], pos, 0.60);
     g.add(dchar({ style: "pelaut2", faceVar: "bintik", hat: "pelaut", pos, scale: 0.60, pose: p, t, phase: 11.2 }, cam));
-    const paper = box(0.06, 0.95, 1.15, MAT.white, 10.92, 1.45, -4.45);
+    const paper = box(0.06, 0.95, 1.15, MAT.white, 11.22, 1.45, -4.45);
     paper.rotation.z = 0.18; paper.rotation.y = -0.2; g.add(paper);
   }
 }
@@ -1911,11 +1911,11 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     const npos: [number, number, number] = [1.5, 0, 0.6];
     const np = idlePose(gazePose("pegangDua", -0.85, faceAt([[0, FACES.datar], [4, FACES.senyum]], lt, 53), -0.85), t, 2.0, 0.7);
     np.head = { turn: -0.85 };
-    np.handR = handLocal([1.12, 1.18, 0.22], npos, 0.60);
-    np.handL = handLocal([1.12, 1.18, 0.98], npos, 0.60);
+    np.handR = handLocal([1.02, 1.18, 0.18], npos, 0.60);
+    np.handL = handLocal([1.02, 1.18, 1.02], npos, 0.60);
     g.add(dchar({ style: "perawat", faceVar: "tahiLalat", hat: "perawat", pos: npos, scale: 0.60, pose: np, t, phase: 2.0 }, cam));
-    g.add(box(0.68, 0.08, 0.92, MAT.steel, 1.1, 1.25, 0.6));
-    g.add(cyl(0.13, 0.1, 0.24, MAT.white, 1.1, 1.41, 0.6, 14));
+    g.add(box(0.62, 0.08, 0.92, MAT.steel, 1.0, 1.25, 0.6));
+    g.add(cyl(0.13, 0.1, 0.24, MAT.white, 1.0, 1.41, 0.6, 14));
     // perawat kedua latar + pelaut bawa tandu jauh (kedalaman interior)
     const p2: [number, number, number] = [4.1, 0, -3.1];
     const pp = idlePose(gazePose("pegangDua", -0.6, FACES.datar, -0.6, 0.15), t, 3.3, 0.7);
@@ -1923,12 +1923,12 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     g.add(dchar({ style: "perawat", faceVar: "bintik", hat: "perawat", pos: p2, scale: 0.58, pose: pp, t, phase: 3.3 }, cam));
   } else if (idx === 1) { // ijazah palsu
     g.add(cabin(t));
-    const pos: [number, number, number] = [0, 0, -1.65];
+    const pos: [number, number, number] = [0.85, 0, -1.15];
     const gazeU = rampM(lt, 1.9, 2.5);
-    const headTurn = angLerp(headingTo([0, -1.65], [-1.15, -3.4]), headingTo([0, -1.65], [cam[0], cam[2]]), gazeU);
+    const headTurn = angLerp(headingTo([0.85, -1.15], [-1.15, -3.4]), headingTo([0.85, -1.15], [cam[0], cam[2]]), gazeU);
     const p = idlePose(gazePose("diri", -0.35, demaraFace(1, lt), headTurn), t, 0.7, 0.8);
     p.head = { turn: headTurn, tilt: -0.05 + gazeU * 0.08 };
-    p.handR = handLocal([-0.5, 1.72, -2.35], pos, HS); // menunjuk ijazah
+    p.handR = handLocal([0.05, 1.78, -2.15], pos, HS); // menunjuk ijazah, lengan bebas kepala
     g.add(dchar({ style: "demara", faceVar: "kumisTipis", hat: "none", pos, pose: p, t, phase: 0.7 }, cam));
   } else if (idx === 2) { // naik kapal, salaman kapten, papan DR CYR
     g.add(shipDeck(t));
@@ -1947,7 +1947,7 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     dp.head = { turn: heading };
     if (shake > 0) dp.handR = handLocal(lerpV([dPos[0] - 0.4, 1.2, dPos[2] - 0.3], meet, shake), dPos, HS);
     g.add(dchar({ style: "demara", faceVar: "kumisTipis", hat: "none", pos: dPos, pose: dp, t, phase: 0.7 }, cam));
-    g.add(box(0.62, 0.85, 0.34, std({ color: "#8a5a33" }), dPos[0] + 0.55, dPos[1] + 0.72, dPos[2] + 0.35));
+    g.add(box(0.62, 0.85, 0.34, std({ color: "#8a5a33" }), dPos[0] + 0.82, dPos[1] + 0.58, dPos[2] + 0.55));
     const capHeading = headingTo([10.35, 11.55], [dPos[0], dPos[2]]);
     const cp = idlePose(gazePose("pegangDua", capHeading, faceAt([[0, FACES.datar], [3.2, FACES.tawa], [5, FACES.senyum]], lt, 61), capHeading), t, 1.4, 0.7);
     cp.head = { turn: capHeading };
@@ -1963,7 +1963,7 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     g.add(ward());
     for (let i = 0; i < 6; i++) {
       patientInBed(g, -3.3, 4 - i * 3.0, t, cam, { face: FACES_K.ngantuk, phase: i * 2 + 1, blanket: ["#3a6ea8", "#7fd4c9", "#e8a0b8"][i % 3] });
-      patientInBed(g, 3.3, 1.0 - i * 3.0, t, cam, { face: FACES_K.sedih, phase: i * 2 + 2, blanket: ["#5b8fc9", "#e8a0b8", "#3a6ea8"][i % 3] });
+      patientInBed(g, 3.3, 4 - i * 3.0, t, cam, { face: FACES_K.sedih, phase: i * 2 + 2, blanket: ["#5b8fc9", "#e8a0b8", "#3a6ea8"][i % 3] });
     }
     // 4 tandu masuk lorong tengah (total terluka 12 di ranjang + 4 tandu = 16)
     for (let s = 0; s < 4; s++) {
@@ -1971,7 +1971,7 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
       const xx = (s % 2 ? 1.25 : -1.25);
       g.add(box(0.95, 0.12, 2.3, std({ color: "#7d8a52" }), xx, 0.95, zz));
       for (const sgn of [-1, 1]) {
-        const bpos: [number, number, number] = [xx, 0, zz + sgn * 1.5];
+        const bpos: [number, number, number] = [xx, 0, zz + sgn * 1.78];
         const heading = Math.PI;
         const bp = gaitPose(gazePose("pegangDua", heading, FACES.fokus, heading, 0.12), t, 7.6, 0.7, s + sgn);
         bp.head = { turn: heading, tilt: 0.12 };
@@ -1984,17 +1984,17 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
       const pp = idlePose(gazePose("duduk", Math.PI, FACES_K.ngantuk, Math.PI, 0.15), t, s * 3.1, 0.3);
       pp.head = { turn: Math.PI, tilt: 0.15 }; pp.lean = [0, -0.5];
       g.add(dchar({ style: "pasien", faceVar: "perban", hat: "none", pos: ppos, scale: 0.58, pose: pp, t, phase: s * 3.1 }, cam));
-      g.add(box(0.9, 0.22, 1.4, std({ color: "#5b8fc9" }), xx, 1.1, zz + 0.4));
+      g.add(box(0.88, 0.15, 1.15, std({ color: "#5b8fc9" }), xx, 1.04, zz + 0.55));
     }
-    const dPos: [number, number, number] = [2.2, 0, 3.8];
-    const dp = idlePose(gazePose("diri", -0.7, demaraFace(3, lt), headingTo([2.2, 3.8], [-1.2, 5.4]), 0.05), t, 0.7, 0.45);
-    dp.head = { turn: headingTo([2.2, 3.8], [-1.2, 5.4]), tilt: 0.05 };
-    dp.handR = handLocal([1.9, 1.95, 3.4], dPos, HS); // tangan ke dahi panik
+    const dPos: [number, number, number] = [1.75, 0, 3.4];
+    const dp = idlePose(gazePose("diri", -0.7, demaraFace(3, lt), headingTo([1.75, 3.4], [-1.2, 5.4]), 0.05), t, 0.7, 0.45);
+    dp.head = { turn: headingTo([1.75, 3.4], [-1.2, 5.4]), tilt: 0.05 };
+    dp.handR = handLocal([1.5, 1.95, 3.05], dPos, HS); // tangan ke dahi panik
     g.add(dchar({ style: "demara", faceVar: "kumisTipis", hat: "none", pos: dPos, pose: dp, t, phase: 0.7 }, cam));
-    if (lt > 2.2) g.add(sweat([2.2, 0, 3.8], t, 4));
-    const npos: [number, number, number] = [3.45, 0, 5.0];
-    const np = idlePose(gazePose("pegangDua", headingTo([3.45, 5.0], [2.2, 3.8]), faceAt([[0, FACES_K.pucat], [4.5, FACES_K.tidakPercaya]], lt, 53), headingTo([3.45, 5.0], [2.2, 3.8])), t, 2.0, 0.6);
-    np.head = { turn: headingTo([3.45, 5.0], [2.2, 3.8]) };
+    if (lt > 2.2) g.add(sweat([1.75, 0, 3.4], t, 4));
+    const npos: [number, number, number] = [1.85, 0, 6.15];
+    const np = idlePose(gazePose("pegangDua", headingTo([1.85, 6.15], [1.75, 3.4]), faceAt([[0, FACES_K.pucat], [4.5, FACES_K.tidakPercaya]], lt, 53), headingTo([1.85, 6.15], [1.75, 3.4])), t, 2.0, 0.6);
+    np.head = { turn: headingTo([1.85, 6.15], [1.75, 3.4]) };
     g.add(dchar({ style: "perawat", faceVar: "tahiLalat", hat: "perawat", pos: npos, scale: 0.60, pose: np, t, phase: 2.0 }, cam));
   } else if (idx === 4) { // baca buku panik
     g.add(cabin(t));
@@ -2024,7 +2024,7 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     flip.geometry.translate(0.38, 0, 0);
     flipPivot.add(flip); bookG.add(flipPivot);
     g.add(bookG);
-    g.add(box(1.15, 0.85, 0.18, MAT.woodDark, 0, 0.45, 2.75)); // sandaran kursi
+    g.add(box(1.15, 0.85, 0.18, MAT.woodDark, 0, 0.45, 2.92)); // sandaran kursi
     g.add(box(1.15, 0.16, 1.05, MAT.wood, 0, 0.88, 2.2));
   } else if (idx === 5) { // BEAT TERSULIT operasi: cuci tangan -> sarung -> lampu -> alat
     const lampOn = rampM(lt, 3.35, 3.85);
@@ -2065,7 +2065,7 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
       dp.handR = handLocal(lerpV([dPos[0] + 0.4, 1.2, dPos[2] + 0.3], [-1.15, 1.72, 1.75], raise), dPos, HS);
       dp.handL = handLocal(lerpV([dPos[0] - 0.35, 1.15, dPos[2] + 0.3], [-1.5, 1.55, 1.95], raise), dPos, HS);
       if (gloveU > 0.05) { // sarung putih membesar menutupi tangan
-        const gs = 0.10 + gloveU * 0.09;
+        const gs = 0.09 + gloveU * 0.055;
         g.add(sph(gs, flat("#ffffff"), -1.15, 1.72, 1.75));
         g.add(sph(gs * 0.92, flat("#ffffff"), -1.5, 1.55, 1.95));
       }
@@ -2074,7 +2074,7 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
       const toolHand = lerpV([-1.15, 1.72, 1.75], [-0.38, 1.8, -0.25], toolU);
       dp.handR = handLocal(toolHand, dPos, HS);
       dp.handL = handLocal([-1.0, 1.66, 0.55], dPos, HS);
-      g.add(sph(0.17, flat("#ffffff"), toolHand[0], toolHand[1], toolHand[2]));
+      g.add(sph(0.135, flat("#ffffff"), toolHand[0], toolHand[1], toolHand[2]));
       scalpel(g, toolHand as [number, number, number]);
     }
     dp.lean = [0, lt < 1.25 ? 0.18 : 0.12 + toolU * 0.08];
@@ -2093,14 +2093,14 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
       np.handL = handLocal([-1.44 + pull, 1.5, 2.02], nPos, 0.60);
       np.lean = [0, 0.20];
     } else {
-      np.handR = handLocal([nPos[0] - 0.55, 1.30, nPos[2] - 0.35], nPos, 0.60);
-      np.handL = handLocal([nPos[0] - 0.55, 1.30, nPos[2] + 0.45], nPos, 0.60);
-      g.add(box(0.8, 0.09, 1.05, MAT.steel, nPos[0] - 0.58, 1.38, nPos[2] + 0.05));
+      np.handR = handLocal([nPos[0] - 0.72, 1.30, nPos[2] - 0.38], nPos, 0.60);
+      np.handL = handLocal([nPos[0] - 0.72, 1.30, nPos[2] + 0.48], nPos, 0.60);
+      g.add(box(0.72, 0.09, 1.0, MAT.steel, nPos[0] - 0.78, 1.38, nPos[2] + 0.05));
     }
     g.add(dchar({ style: "perawat", faceVar: "tahiLalat", hat: "perawat", pos: nPos, scale: 0.60, pose: np, t, phase: 2.0 }, cam));
-    const p2: [number, number, number] = [-3.6, 0, -2.9];
-    const pp = idlePose(gazePose("pegangDua", headingTo([-3.6, -2.9], [0, 0]), FACES.datar, headingTo([-3.6, -2.9], [0, 0])), t, 3.3, 0.7);
-    pp.head = { turn: headingTo([-3.6, -2.9], [0, 0]) };
+    const p2: [number, number, number] = [-3.85, 0, -1.45];
+    const pp = idlePose(gazePose("pegangDua", headingTo([-3.85, -1.45], [0, 0]), FACES.datar, headingTo([-3.85, -1.45], [0, 0])), t, 3.3, 0.7);
+    pp.head = { turn: headingTo([-3.85, -1.45], [0, 0]) };
     g.add(dchar({ style: "perawat", faceVar: "bintik", hat: "perawat", pos: p2, scale: 0.58, pose: pp, t, phase: 3.3 }, cam));
   } else if (idx === 6) { // pasien bangun, deretan bangsal menoleh
     g.add(ward());
@@ -2120,9 +2120,9 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     dp.head = { turn: headingTo([0, dZ], [lt < 2.2 ? -3.3 : 3.3, dZ - 3]) };
     dp.handR = handLocal([0.62, 2.0 + Math.sin(t * 7) * 0.12, dZ - 0.3], dPos, HS); // melambai balik
     g.add(dchar({ style: "demara", faceVar: "kumisTipis", hat: "none", pos: dPos, pose: dp, t, phase: 0.7 }, cam));
-    const npos: [number, number, number] = [1.7, 0, dZ + 1.6];
-    const np = gaitPose(gazePose("jalan", heading, FACES.senyum, headingTo([1.7, dZ + 1.6], [0, dZ])), t, 7.6, 0.8, 2.0);
-    np.head = { turn: headingTo([1.7, dZ + 1.6], [0, dZ]) };
+    const npos: [number, number, number] = [-1.75, 0, dZ + 1.7];
+    const np = gaitPose(gazePose("jalan", heading, FACES.senyum, headingTo([-1.75, dZ + 1.7], [0, dZ])), t, 7.6, 0.8, 2.0);
+    np.head = { turn: headingTo([-1.75, dZ + 1.7], [0, dZ]) };
     g.add(dchar({ style: "perawat", faceVar: "tahiLalat", hat: "perawat", pos: npos, scale: 0.60, pose: np, t, phase: 2.0 }, cam));
   }
   else if (idx === 7) { // koran DOKTER PAHLAWAN pelabuhan
@@ -2139,22 +2139,22 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     ];
     readers.forEach((r, i) => {
       const front: [number, number] = [Math.sin(r.yaw), Math.cos(r.yaw)];
-      const paperC: [number, number, number] = [r.pos[0] + front[0] * 0.62, 1.52, r.pos[2] + front[1] * 0.62];
+      const paperC: [number, number, number] = [r.pos[0] + front[0] * 0.80, 1.34, r.pos[2] + front[1] * 0.80];
       const p = idlePose(gazePose("pegangDua", r.yaw, faceAt([[0, FACES.datar], [1.8, FACES.kagumJelas], [3.5, FACES.tawa]], lt, 70 + i * 13), r.yaw, 0.18), t, i * 1.9, 0.65);
       p.head = { turn: r.yaw, tilt: 0.18 };
       const right: [number, number] = [Math.cos(r.yaw), -Math.sin(r.yaw)];
-      const pw = r.big ? 0.78 : 0.58;
+      const pw = r.big ? 0.82 : 0.66;
       p.handR = handLocal([paperC[0] + right[0] * pw, 1.05, paperC[2] + right[1] * pw], r.pos, 0.61);
       p.handL = handLocal([paperC[0] - right[0] * pw, 1.05, paperC[2] - right[1] * pw], r.pos, 0.61);
       g.add(dchar({ style: r.style, faceVar: r.fv, hat: r.hat, pos: r.pos, scale: r.big ? 0.64 : 0.60, pose: p, t, phase: i * 1.9 }, cam));
-      newspaperInHands(g, paperC, r.yaw, 0.22, r.big ? 1.35 : 1.0);
+      newspaperInHands(g, paperC, r.yaw, 0.22, r.big ? 1.18 : 0.92);
     });
     // pekerja pelabuhan jalan + angkat karung (NPC bergerak)
     for (let i = 0; i < 4; i++) {
       const u = (t * 0.028 + i * 0.27) % 1;
       const x = lerpN(-26, 26, i % 2 ? 1 - u : u);
       const heading = i % 2 ? -Math.PI / 2 : Math.PI / 2;
-      const pos: [number, number, number] = [x, 0, -10.5 + i * 2.2];
+      const pos: [number, number, number] = [x, 0, -14.5 + i * 1.1];
       const p = gaitPose(gazePose("jalan", heading, FACES.datar, heading), t, 7.4, 0.8, i * 2.3);
       p.head = { turn: heading };
       if (i === 1) p.handR = handLocal([x + 0.3, 1.75, pos[2] - 0.25], pos, 0.61);
@@ -2165,20 +2165,20 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
   } else if (idx === 8) { // ibu tua baca koran
     g.add(houseRoom(t));
     const rock = Math.sin(t * 1.9) * (1 - rampM(lt, 1.2, 1.9)) * 0.05;
-    const pos: [number, number, number] = [0, 0.48, 0.9];
+    const pos: [number, number, number] = [0, 0.40, 0.78];
     const stopU = rampM(lt, 1.3, 2.0);
     const face = faceAt([[0, FACES.datar], [1.5, FACES_K.bingung], [2.3, FACES_K.tidakPercaya], [3, FACES_K.tidakPercaya]], lt, 83);
     const p = idlePose(gazePose("duduk", 0.15, face, 0.15, 0.24 - stopU * 0.30), t, 5.1, 0.5);
     p.head = { turn: 0.15, tilt: 0.24 - stopU * 0.30 };
     p.lean = [rock * 2, -0.06 + rock];
-    const paperC: [number, number, number] = [0.12, 1.62 - stopU * 0.22, 0.18];
-    p.handR = handLocal([paperC[0] + 0.62, paperC[1] - 0.52, paperC[2]], pos, 0.58);
-    p.handL = handLocal([paperC[0] - 0.62, paperC[1] - 0.52, paperC[2]], pos, 0.58);
+    const paperC: [number, number, number] = [0.12, 1.58 - stopU * 0.20, 1.52];
+    p.handR = handLocal([paperC[0] + 0.62, paperC[1] - 0.58, paperC[2]], pos, 0.58);
+    p.handL = handLocal([paperC[0] - 0.62, paperC[1] - 0.58, paperC[2]], pos, 0.58);
     g.add(dchar({ style: "ibu", faceVar: "alisSedih", hat: "sanggulAbu", pos, scale: 0.58, pose: p, t, phase: 5.1 }, cam));
     newspaperInHands(g, paperC, 0.15, 0.30 - stopU * 0.18, 1.05);
     // kursi goyang
     const chair = new THREE.Group();
-    chair.add(box(1.25, 0.16, 1.1, MAT.woodDark, 0, 0.92, 0));
+    chair.add(box(1.25, 0.16, 1.1, MAT.woodDark, 0, 0.82, 0));
     for (const bx of [-0.5, -0.17, 0.17, 0.5]) chair.add(box(0.14, 1.05, 0.12, MAT.woodDark, bx, 1.5, -0.58));
     chair.add(box(1.25, 0.16, 0.14, MAT.woodDark, 0, 2.02, -0.58));
     for (const sx of [-1, 1]) {
@@ -2188,7 +2188,7 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
       chair.add(cyl(0.06, 0.06, 0.9, MAT.woodDark, sx * 0.58, 0.5, 0.45, 8));
       chair.add(box(0.14, 0.12, 1.05, MAT.wood, sx * 0.66, 1.42, 0));
     }
-    chair.position.set(0, 0, 0.95); chair.rotation.x = rock; chair.rotation.y = 0.15;
+    chair.position.set(0, 0, 0.62); chair.rotation.x = rock; chair.rotation.y = 0.15;
     g.add(chair);
     // kucing tidur karpet (hidup kecil)
     const cat = sph(0.34, std({ color: "#e8a04e" }), -2.6, 0.22 + Math.sin(t * 2.2) * 0.02, 2.4);
@@ -2246,7 +2246,7 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
       g.add(cyl(0.14, 0.17, 0.10, MAT.iron, chest[0], chest[1], chest[2], 16));
       g.add(tube([V3(...chest), V3(-2.65, 2.0, -0.9), V3(-2.18, 1.82, -0.72)], 0.032, MAT.dark));
     } else if (answerU > 0) { // gagang telepon di telinga kontak
-      const ear: [number, number, number] = [2.95, 1.88, -3.22];
+      const ear: [number, number, number] = [3.14, 1.88, -3.02];
       const receiver = lerpV([3.66, 1.95, -3.68], ear, answerU);
       cp.handR = handLocal(receiver, cPos, 0.60);
       cp.handL = handLocal([2.42, 1.2, -2.62], cPos, 0.60);
@@ -2317,7 +2317,7 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
       p.handL = handLocal([-0.10, 1.62, 1.14], dPos, HS);
       g.add(box(0.5, 0.68, 0.14, std({ color: "#7d2e1e" }), 0.02, 1.42, 1.18));
       for (let i = 0; i < 5; i++) {
-        const pos: [number, number, number] = [-3.1 + (i % 2) * 6.2, 0, 2.2 - Math.floor(i / 2) * 1.7];
+        const pos: [number, number, number] = [-3.1 + (i % 2) * 6.2, 0, 3.05 - Math.floor(i / 2) * 1.7];
         const mp = idlePose(gazePose("pegangDua", 0.1, FACES_K.tenang, 0.1, 0.22), t, i * 2.2, 0.5);
         mp.head = { turn: 0.1, tilt: 0.22 };
         g.add(dchar({ style: "biarawan", faceVar: i % 2 ? "janggutPutih" : "kumisAbu", hat: "hood", pos, scale: 0.60, pose: mp, t, phase: i * 2.2 }, cam));
@@ -2330,10 +2330,10 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
       g.add(sph(0.11, flat("#fffaf2"), chalk[0], chalk[1], chalk[2] + 0.2));
       for (let r = 0; r < 3; r++) for (let cIdx = 0; cIdx < 4; cIdx++) {
         const dx = -4.35 + cIdx * 2.9, dz = 0.4 + r * 2.0;
-        const pos: [number, number, number] = [dx, 0.2, dz + 0.88];
+        const pos: [number, number, number] = [dx, 0.2, dz + 1.02];
         const kp = idlePose(gazePose("duduk", Math.PI, (r + cIdx) % 3 ? FACES.senyum : FACES.tawa,
-          headingTo([dx, dz + 0.88], [0, -2.3]), -0.08), t, r * 4 + cIdx, 0.7);
-        kp.head = { turn: headingTo([dx, dz + 0.88], [0, -2.3]), tilt: -0.08 };
+          headingTo([dx, dz + 1.02], [0, -2.3]), -0.08), t, r * 4 + cIdx, 0.7);
+        kp.head = { turn: headingTo([dx, dz + 1.02], [0, -2.3]), tilt: -0.08 };
         kp.handR = handLocal([dx + 0.42, 1.0, dz + 0.35], pos, 0.46);
         g.add(dchar({ style: (r + cIdx) % 2 ? "warga" : "warga2", faceVar: (r + cIdx) % 3 ? "bintik" : "tahiLalat",
           hat: "none", pos, scale: 0.46, pose: kp, t, phase: r * 4 + cIdx }, cam));
@@ -2351,10 +2351,10 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
       }
       for (let i = 0; i < 5; i++) { // tahanan di sel melambai
         const cx = -5 + i * 2.5;
-        const pos: [number, number, number] = [cx, 0.12, -4.35];
-        const tp = idlePose(gazePose("angkat", 0.15, FACES.tawa, headingTo([cx, -4.35], [0, 0.5])), t, i * 1.8, 0.8);
-        tp.head = { turn: headingTo([cx, -4.35], [0, 0.5]) };
-        tp.handR = handLocal([cx + 0.45 + Math.sin(t * 7 + i) * 0.12, 2.05, -4.15], pos, 0.58);
+        const pos: [number, number, number] = [cx, 0.12, -5.0];
+        const tp = idlePose(gazePose("angkat", 0.15, FACES.tawa, headingTo([cx, -5.0], [0, 0.5])), t, i * 1.8, 0.8);
+        tp.head = { turn: headingTo([cx, -5.0], [0, 0.5]) };
+        tp.handR = handLocal([cx + 0.45 + Math.sin(t * 7 + i) * 0.12, 2.05, -4.68], pos, 0.58);
         g.add(dchar({ style: "pasien", faceVar: i % 2 ? "janggutHitam" : "gigiEmas", hat: "none", pos, scale: 0.58, pose: tp, t, phase: i * 1.8 }, cam));
       }
     }
@@ -2414,7 +2414,7 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     dp.head = { turn: headTurn, tilt: -0.04 };
     if (lookBack > 0.4) dp.handR = handLocal([dPos[0] + 0.62, 2.0 + Math.sin(t * 7) * 0.12, dPos[2] - 0.2], dPos, HS);
     g.add(dchar({ style: "demara", faceVar: "kumisTipis", hat: "none", pos: dPos, pose: dp, t, phase: 0.7 }, cam));
-    g.add(box(0.62, 0.85, 0.34, std({ color: "#8a5a33" }), dPos[0] - 0.58, 0.72 + Math.abs(Math.sin(t * 7.4)) * 0.06, dPos[2] + 0.3));
+    g.add(box(0.62, 0.85, 0.34, std({ color: "#8a5a33" }), dPos[0] - 0.85, 0.58 + Math.abs(Math.sin(t * 7.4)) * 0.06, dPos[2] + 0.42));
     // warga dermaga melambai kecil latar
     for (let i = 0; i < 3; i++) {
       const pos: [number, number, number] = [-7 + i * 2.2, 0, 6.5 - i * 0.8];
@@ -2474,13 +2474,20 @@ function renderFrame(gl: THREE.WebGLRenderer, t: number, camOverride?: CamKey) {
 const PREVIEW_SEGMENTS: { nama: string; start: number }[] = [
   { nama: "shot1-hook", start: 0.4 },
   { nama: "shot2-ijazah", start: 5.2 },
+  { nama: "shot3-naik-kapal", start: 15.8 },
   { nama: "shot4-bangsal", start: 24.5 },
   { nama: "shot5-buku", start: 31.2 },
   { nama: "shot6-operasi", start: 39.0 },
   { nama: "shot7-bangsal-sembuh", start: 43.4 },
+  { nama: "shot8-koran", start: 48.3 },
   { nama: "shot9-ibu", start: 55.5 },
   { nama: "shot10-telepon-cyr", start: 62.6 },
-  { nama: "shot12-kostum", start: 75.5 },
+  { nama: "shot11-borgol", start: 68.8 },
+  { nama: "shot12a-biarawan", start: 73.7 },
+  { nama: "shot12b-guru", start: 76.6 },
+  { nama: "shot12c-sipir", start: 79.2 },
+  { nama: "shot13-payoff-dek", start: 83.5 },
+  { nama: "shot14-sunset", start: 90.5 },
 ];
 export const PREVIEW_TOTAL = PREVIEW_SEGMENTS.length * 60;
 function previewTime(frame: number): number {
