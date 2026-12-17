@@ -1188,8 +1188,7 @@ function opRoom(t: number, lampOn: number): THREE.Group {
   g.add(box(11, 0.3, 10, MAT.tile, 0, -0.15, 0));
   g.add(box(11, 3.1, 0.4, MAT.tealWall, 0, 1.55, -4.6));
   for (const sx of [-1, 1]) g.add(box(0.4, 3.1, 10, MAT.tealWall, sx * 5.3, 1.55, 0));
-  g.add(box(11, 0.3, 10, MAT.creamWall, 0, 3.25, 0));
-  for (const bx of [-3.4, 0, 3.4]) g.add(box(0.55, 0.32, 9.6, MAT.iron, bx, 2.95, 0));
+  g.add(box(11, 0.22, 10, MAT.white, 0, 3.22, 0));
   for (let i = 0; i < 4; i++) g.add(porthole(-3.9 + i * 2.6, 2.25, -4.35, 0.42));
   const crossSign = box(1.1, 1.1, 0.14, MAT.white, -4.35, 1.85, -4.35); g.add(crossSign);
   g.add(box(0.28, 0.85, 0.08, MAT.red, -4.35, 1.85, -4.25));
@@ -1258,8 +1257,7 @@ function cabin(t: number): THREE.Group {
   g.add(box(8.4, 0.3, 9, MAT.wood, 0, -0.15, 0));
   g.add(box(8.4, 3.1, 0.4, MAT.woodPale, 0, 1.55, -3.7));
   for (const sx of [-1, 1]) g.add(box(0.4, 3.1, 9, MAT.woodPale, sx * 4.0, 1.55, 0));
-  g.add(box(8.4, 0.3, 9, MAT.woodDark, 0, 3.25, 0));
-  for (const bx of [-2.6, 0, 2.6]) g.add(box(0.45, 0.3, 8.6, MAT.woodDark, bx, 2.98, 0));
+  g.add(box(8.4, 0.22, 9, MAT.woodPale, 0, 3.22, 0));
   g.add(porthole(2.5, 2.2, -3.45, 0.45));
   g.add(porthole(-3.1, 2.2, -3.45, 0.38));
   const frame = box(1.75, 1.35, 0.12, MAT.woodDark, -1.15, 2.0, -3.46); g.add(frame);
@@ -1325,7 +1323,7 @@ function ward(): THREE.Group {
   g.add(box(10.5, 0.3, 30, MAT.tile, 0, -0.15, -6));
   g.add(box(10.5, 3.1, 0.4, MAT.tealWall, 0, 1.55, -20.5));
   for (const sx of [-1, 1]) g.add(box(0.4, 3.1, 30, MAT.tealWall, sx * 5.05, 1.55, -6));
-  g.add(box(10.5, 0.3, 30, MAT.creamWall, 0, 3.25, -6));
+  g.add(box(10.5, 0.3, 30, MAT.white, 0, 3.22, -6));
   for (let i = 0; i < 6; i++) {
     for (const sx of [-1, 1]) {
       g.add(box(0.12, 1.55, 1.5, MAT.glass, sx * 4.85, 1.95, 4.5 - i * 4.2));
@@ -1415,7 +1413,7 @@ function houseRoom(t: number): THREE.Group {
   g.add(box(9.2, 0.3, 8.5, MAT.wood, 0, -0.15, 0));
   g.add(box(9.2, 3.0, 0.4, wallMat, 0, 1.5, -3.9));
   for (const sx of [-1, 1]) g.add(box(0.4, 3.0, 8.5, wallMat, sx * 4.4, 1.5, 0));
-  g.add(box(9.2, 0.3, 8.5, MAT.creamWall, 0, 3.15, 0));
+  g.add(box(9.2, 0.3, 8.5, MAT.white, 0, 3.12, 0));
   g.add(box(2.4, 2.0, 0.14, std({ color: "#ffd98a", emissive: "#c98a2e", emissiveIntensity: 0.85 }), 2.2, 1.85, -3.65));
   g.add(box(0.12, 2.0, 0.16, MAT.white, 2.2, 1.85, -3.6));
   g.add(box(2.4, 0.12, 0.16, MAT.white, 2.2, 1.85, -3.6));
@@ -1483,7 +1481,7 @@ function clinicTown(t: number): THREE.Group {
   g.add(box(10.4, 0.3, 9.5, MAT.tile, -0.5, -0.15, 0));
   g.add(box(10.4, 3.1, 0.4, MAT.creamWall, -0.5, 1.55, -4.0));
   g.add(box(0.4, 3.1, 9.5, MAT.tealWall, -5.5, 1.55, 0));
-  g.add(box(10.4, 0.3, 9.5, MAT.creamWall, -0.5, 3.25, 0));
+  g.add(box(10.4, 0.3, 9.5, MAT.white, -0.5, 3.22, 0));
   g.add(box(0.4, 1.15, 9.5, MAT.creamWall, 4.5, 0.58, 0)); // dinding jendela kota
   g.add(box(0.4, 0.65, 9.5, MAT.creamWall, 4.5, 2.85, 0));
   for (const wz of [-3.6, -1.2, 1.2, 3.6]) g.add(box(0.4, 1.45, 0.45, MAT.creamWall, 4.5, 1.85, wz));
@@ -1507,9 +1505,9 @@ function clinicTown(t: number): THREE.Group {
     g.add(box(0.11, 1.02, 0.11, MAT.woodDark, lx, 0.51, lz));
   for (let i = 0; i < 3; i++) g.add(box(0.58, 0.12, 0.8, std({ color: ["#7d2e1e", "#14264d", "#0e7c86"][i] }), 0.75, 1.15 + i * 0.13, 2.45));
   // telepon dinding setinggi dada-kepala orang
-  g.add(box(0.55, 0.82, 0.3, MAT.dark, 3.3, 1.82, -3.78));
-  for (const dx of [-0.16, 0.16]) g.add(sph(0.115, std({ color: "#c9962e", metalness: 0.6, roughness: 0.35 }), 3.3 + dx, 2.34, -3.68));
-  const mouth = cyl(0.13, 0.16, 0.2, MAT.dark, 3.3, 1.74, -3.58, 14);
+  g.add(box(0.55, 0.82, 0.3, MAT.dark, 3.75, 1.82, -3.78));
+  for (const dx of [-0.16, 0.16]) g.add(sph(0.115, std({ color: "#c9962e", metalness: 0.6, roughness: 0.35 }), 3.75 + dx, 2.34, -3.68));
+  const mouth = cyl(0.13, 0.16, 0.2, MAT.dark, 3.75, 1.74, -3.58, 14);
   mouth.rotation.x = Math.PI / 2; g.add(mouth);
   g.add(crate(-4.8, 3.4, 0.7));
   g.add(cyl(0.26, 0.21, 0.48, MAT.steel, 3.9, 0.24, 3.2, 14));
@@ -1541,7 +1539,7 @@ function costumeSet(kind: "biarawan" | "guru" | "sipir", t: number): THREE.Group
     g.add(box(13, 0.3, 11, MAT.wood, 0, -0.15, 0));
     g.add(box(13, 3.1, 0.4, MAT.creamWall, 0, 1.55, -4.2));
     for (const sx of [-1, 1]) g.add(box(0.4, 3.1, 11, MAT.creamWall, sx * 6.3, 1.55, 0));
-    g.add(box(13, 0.3, 11, MAT.creamWall, 0, 3.25, 0));
+    g.add(box(13, 0.3, 11, MAT.white, 0, 3.22, 0));
     g.add(box(6.2, 2.25, 0.2, MAT.woodDark, 0, 1.95, -3.95)); // papan tulis kelas
     const boardTex = canvasTex(1024, 460, (x) => {
       x.fillStyle = "#1e4a3a"; x.fillRect(0, 0, 1024, 460);
@@ -1655,7 +1653,7 @@ function tablePatient(g: THREE.Group, t: number, cam: [number, number, number], 
   p.head = { turn: 0.5, tilt: 0.12 };
   p.lean = [0, -0.42];
   g.add(dchar({ style: "pasien", faceVar: "perban", hat: "none", pos, scale: 0.60, pose: p, t, phase: 4.4 }, cam));
-  g.add(box(1.02, 0.24, 1.6, std({ color: "#7fd4c9" }), cx, topY + 0.06, cz + 0.42));
+  g.add(box(0.98, 0.15, 1.45, std({ color: "#7fd4c9" }), cx, topY + 0.02, cz + 0.48));
   // perban dada + bercak luka kecil terbaca
   g.add(box(0.62, 0.13, 0.5, MAT.white, cx, topY + 0.26, cz - 0.38));
   g.add(sph(0.1, flat("#e54826"), cx + 0.1, topY + 0.33, cz - 0.38));
@@ -1811,7 +1809,7 @@ const CAMS: CamKey[][] = [
     { t: 3.2, pos: [15.5, 2.9, 18.5], look: [12.4, 1.5, 12.2], fov: 52 },
     { t: 3.9, pos: [15.3, 2.85, 18.2], look: [12.4, 1.5, 12.2], fov: 52 },
     { t: 5.0, pos: [30, 13, 42], look: [0, 5, -14], fov: 58 } ],
-  [ { t: 0, pos: [4.2, 2.7, 10.5], look: [-0.8, 1.35, 1.5], fov: 55 },
+  [ { t: 0, pos: [3.4, 2.55, 10.5], look: [-0.4, 1.35, 1.5], fov: 55 },
     { t: 2.0, pos: [3.4, 2.4, 8.2], look: [-1.8, 1.3, -1.5], fov: 53 },
     { t: 3.6, pos: [1.2, 2.2, 7.4], look: [2.2, 1.6, 3.8], fov: 52 },
     { t: 4.5, pos: [1.1, 2.16, 7.2], look: [2.2, 1.6, 3.8], fov: 52 } ],
@@ -1848,8 +1846,8 @@ const CAMS: CamKey[][] = [
     { t: 4.5, pos: [-6.3, 3.15, 13.0], look: [0.2, 1.65, 4], fov: 53 } ],
   [ { t: 0, pos: [4.0, 2.7, 8.4], look: [0, 1.65, -0.8], fov: 54 },
     { t: 1.25, pos: [3.0, 2.4, 6.6], look: [0, 1.65, -0.8], fov: 52 },
-    { t: 1.35, pos: [3.9, 2.55, 8.0], look: [0.4, 1.7, -2.0], fov: 53 },
-    { t: 2.6, pos: [2.9, 2.35, 6.2], look: [0.4, 1.72, -2.0], fov: 51 },
+    { t: 1.35, pos: [3.2, 2.35, 6.6], look: [0.2, 1.65, -2.2], fov: 52 },
+    { t: 2.6, pos: [2.5, 2.2, 5.4], look: [0.2, 1.68, -2.2], fov: 50 },
     { t: 2.7, pos: [4.1, 2.75, 8.8], look: [0, 1.7, -0.8], fov: 54 },
     { t: 4.0, pos: [3.1, 2.45, 6.9], look: [0, 1.7, -0.8], fov: 52 } ],
   [ { t: 0, pos: [10, 5.0, 19.5], look: [0, 1.8, 1], fov: 57 },
@@ -2084,8 +2082,8 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     // perawat: menunggu -> memakaikan sarung (tangan di sarung Demara) -> mundur bawa nampan
     let nPos: [number, number, number];
     if (lt < 2.25) nPos = [2.9, 0, 2.9];
-    else if (lt < 3.5) { const u = rampM(lt, 2.25, 2.65); nPos = [lerpN(2.9, -0.75, u), 0, lerpN(2.9, 2.6, u)]; }
-    else { const u = rampM(lt, 3.5, 4.1); nPos = [lerpN(-0.75, 2.1, u), 0, lerpN(2.6, 0.6, u)]; }
+    else if (lt < 3.5) { const u = rampM(lt, 2.25, 2.65); nPos = [lerpN(2.9, -0.15, u), 0, lerpN(2.9, 2.85, u)]; }
+    else { const u = rampM(lt, 3.5, 4.1); nPos = [lerpN(-0.15, 2.3, u), 0, lerpN(2.85, 1.5, u)]; }
     const nHeading = headingTo([nPos[0], nPos[2]], [dPos[0], dPos[2]]);
     const np = idlePose(gazePose("pegangDua", nHeading, faceAt([[0, FACES.datar], [3.4, FACES.fokus], [5, FACES.senyum]], lt, 53), nHeading, 0.14), t, 2.0, 0.6);
     np.head = { turn: nHeading, tilt: 0.14 };
@@ -2181,7 +2179,8 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     // kursi goyang
     const chair = new THREE.Group();
     chair.add(box(1.25, 0.16, 1.1, MAT.woodDark, 0, 0.92, 0));
-    chair.add(box(1.25, 1.7, 0.16, MAT.woodDark, 0, 1.85, 0.58));
+    for (const bx of [-0.5, -0.17, 0.17, 0.5]) chair.add(box(0.14, 1.05, 0.12, MAT.woodDark, bx, 1.5, 0.58));
+    chair.add(box(1.25, 0.16, 0.14, MAT.woodDark, 0, 2.02, 0.58));
     for (const sx of [-1, 1]) {
       const runner = tube([V3(sx * 0.58, 0.16, -0.85), V3(sx * 0.58, 0.02, 0), V3(sx * 0.58, 0.16, 0.9)], 0.06, MAT.woodDark);
       chair.add(runner);
@@ -2217,12 +2216,12 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     if (ring) { // lonceng bergetar + gelombang bunyi
       for (const dx of [-0.24, 0.24])
         g.add(sph(0.19, std({ color: "#ffcf00", metalness: 0.6, roughness: 0.3, emissive: "#7a5210", emissiveIntensity: 0.8 }),
-          3.3 + dx * 0.7 + Math.sin(t * 55) * 0.03, 2.34, -3.64));
+          3.75 + dx * 0.7 + Math.sin(t * 55) * 0.03, 2.34, -3.64));
       for (let i = 0; i < 3; i++) {
         const u = (t * 1.8 + i / 3) % 1;
         const wave = new THREE.Mesh(new THREE.TorusGeometry(0.35 + u * 0.85, 0.035, 8, 28),
           new THREE.MeshBasicMaterial({ color: "#f52a1c", transparent: true, opacity: 0.85 - u * 0.7, toneMapped: false }));
-        wave.position.set(3.3, 2.34, -3.45); wave.castShadow = false; g.add(wave);
+        wave.position.set(3.75, 2.34, -3.45); wave.castShadow = false; g.add(wave);
       }
     }
     // lintasan Cyr: periksa pasien -> dengar -> jalan ke telepon -> angkat
@@ -2233,7 +2232,7 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     const examine = lt < 1.9;
     const answerU = rampM(lt, 3.05, 3.5);
     const heading = examine ? headingTo([-1.95, -0.65], [-3.2, -1.15])
-      : lt < 3.0 ? headingTo([cPos[0], cPos[2]], [2.7, -3.0]) : headingTo([2.7, -3.0], [3.3, -3.78]);
+      : lt < 3.0 ? headingTo([cPos[0], cPos[2]], [2.7, -3.0]) : headingTo([2.7, -3.0], [3.75, -3.78]);
     const cFace = faceAt([[0, FACES.fokus], [1.7, FACES_K.bingung], [3.4, FACES_K.tidakPercaya], [4.5, FACES_K.bingung]], lt, 97);
     let cp: Pose3;
     if (lt >= 1.9 && lt < 3.0) cp = gaitPose(gazePose("jalan", heading, cFace, heading), t, 8.4, 0.95, 1.1);
@@ -2248,14 +2247,14 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
       g.add(tube([V3(...chest), V3(-2.65, 2.0, -0.9), V3(-2.18, 1.82, -0.72)], 0.032, MAT.dark));
     } else if (answerU > 0) { // gagang telepon di telinga kontak
       const ear: [number, number, number] = [2.95, 1.88, -3.22];
-      const receiver = lerpV([3.22, 1.95, -3.68], ear, answerU);
+      const receiver = lerpV([3.66, 1.95, -3.68], ear, answerU);
       cp.handR = handLocal(receiver, cPos, 0.60);
       cp.handL = handLocal([2.42, 1.2, -2.62], cPos, 0.60);
       const rec = box(0.16, 0.62, 0.24, MAT.dark, receiver[0], receiver[1], receiver[2]);
       rec.rotation.z = 0.25; rec.rotation.x = -0.3; g.add(rec);
       g.add(sph(0.15, MAT.dark, receiver[0], receiver[1] + 0.34, receiver[2]));
       g.add(sph(0.15, MAT.dark, receiver[0], receiver[1] - 0.34, receiver[2]));
-      g.add(tube([V3(3.3, 1.55, -3.72), V3(3.12, 1.25 + Math.sin(t * 6) * 0.04, -3.45), V3(receiver[0], receiver[1] - 0.36, receiver[2])], 0.026, MAT.dark));
+      g.add(tube([V3(3.75, 1.55, -3.72), V3(3.45, 1.25 + Math.sin(t * 6) * 0.04, -3.45), V3(receiver[0], receiver[1] - 0.36, receiver[2])], 0.026, MAT.dark));
     }
     g.add(dchar({ style: "cyr", faceVar: "kumisAbuKacamata", hat: "none", pos: cPos, scale: 0.60, pose: cp, t, phase: 1.1 }, cam));
     if (lt >= 3.5) g.add(sweat([2.7, 0, -3.0], t, 3));
