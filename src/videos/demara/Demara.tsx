@@ -2004,13 +2004,13 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     const p = idlePose(gazePose("duduk", Math.PI, demaraFace(4, lt), Math.PI + readSway, 0.30), t, 0.7, 0.5);
     p.head = { turn: Math.PI + readSway, tilt: 0.30 };
     p.lean = [Math.sin(t * 2.3) * 0.05, 0.24];
-    p.handR = handLocal([0.92, 1.45, 1.18], pos, HS);
-    p.handL = handLocal([-0.92, 1.45, 1.18], pos, HS);
+    p.handR = handLocal([0.82, 1.42, 1.42], pos, HS);
+    p.handL = handLocal([-0.82, 1.42, 1.42], pos, HS);
     g.add(dchar({ style: "demara", faceVar: "kumisTipis", hat: "none", pos, pose: p, t, phase: 0.7 }, cam));
     g.add(sweat([0, 0.42, 2.15], t, 6));
     // buku tebal terbuka di meja, tangan di tepi halaman, halaman berbalik cepat
     const bookG = new THREE.Group();
-    bookG.position.set(0, 1.62, 1.02); bookG.rotation.x = -0.18; bookG.scale.setScalar(1.25);
+    bookG.position.set(0, 1.58, 1.30); bookG.rotation.x = -0.18; bookG.scale.setScalar(1.25);
     const cover = box(1.7, 1.3, 0.14, std({ color: "#7d2e1e" }), 0, 0, -0.06); bookG.add(cover);
     for (const sgn of [-1, 1]) {
       const page = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 1.15), std({ map: bookPageTex(), side: THREE.DoubleSide }));
@@ -2083,8 +2083,8 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     // perawat: menunggu -> memakaikan sarung (tangan di sarung Demara) -> mundur bawa nampan
     let nPos: [number, number, number];
     if (lt < 2.25) nPos = [3.6, 0, 3.4];
-    else if (lt < 3.5) { const u = rampM(lt, 2.25, 2.65); nPos = [lerpN(3.6, -0.55, u), 0, lerpN(3.4, 2.75, u)]; }
-    else { const u = rampM(lt, 3.5, 4.1); nPos = [lerpN(-0.55, 2.6, u), 0, lerpN(2.75, 0.7, u)]; }
+    else if (lt < 3.5) { const u = rampM(lt, 2.25, 2.65); nPos = [lerpN(3.6, -1.05, u), 0, lerpN(3.4, 3.05, u)]; }
+    else { const u = rampM(lt, 3.5, 4.1); nPos = [lerpN(-1.05, 2.6, u), 0, lerpN(3.05, 0.7, u)]; }
     const nHeading = headingTo([nPos[0], nPos[2]], [dPos[0], dPos[2]]);
     const np = idlePose(gazePose("pegangDua", nHeading, faceAt([[0, FACES.datar], [3.4, FACES.fokus], [5, FACES.senyum]], lt, 53), nHeading, 0.14), t, 2.0, 0.6);
     np.head = { turn: nHeading, tilt: 0.14 };
