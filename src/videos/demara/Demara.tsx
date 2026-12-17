@@ -2139,15 +2139,15 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     ];
     readers.forEach((r, i) => {
       const front: [number, number] = [Math.sin(r.yaw), Math.cos(r.yaw)];
-      const paperC: [number, number, number] = [r.pos[0] + front[0] * 0.80, 1.34, r.pos[2] + front[1] * 0.80];
+      const paperC: [number, number, number] = [r.pos[0] + front[0] * 0.82, 1.10, r.pos[2] + front[1] * 0.82];
       const p = idlePose(gazePose("pegangDua", r.yaw, faceAt([[0, FACES.datar], [1.8, FACES.kagumJelas], [3.5, FACES.tawa]], lt, 70 + i * 13), r.yaw, 0.18), t, i * 1.9, 0.65);
       p.head = { turn: r.yaw, tilt: 0.18 };
       const right: [number, number] = [Math.cos(r.yaw), -Math.sin(r.yaw)];
-      const pw = r.big ? 0.82 : 0.66;
-      p.handR = handLocal([paperC[0] + right[0] * pw, 1.05, paperC[2] + right[1] * pw], r.pos, 0.61);
-      p.handL = handLocal([paperC[0] - right[0] * pw, 1.05, paperC[2] - right[1] * pw], r.pos, 0.61);
+      const pw = r.big ? 0.62 : 0.50;
+      p.handR = handLocal([paperC[0] + right[0] * pw, 0.72, paperC[2] + right[1] * pw], r.pos, 0.61);
+      p.handL = handLocal([paperC[0] - right[0] * pw, 0.72, paperC[2] - right[1] * pw], r.pos, 0.61);
       g.add(dchar({ style: r.style, faceVar: r.fv, hat: r.hat, pos: r.pos, scale: r.big ? 0.64 : 0.60, pose: p, t, phase: i * 1.9 }, cam));
-      newspaperInHands(g, paperC, r.yaw, 0.22, r.big ? 1.18 : 0.92);
+      newspaperInHands(g, paperC, r.yaw, 0.22, r.big ? 0.92 : 0.76);
     });
     // pekerja pelabuhan jalan + angkat karung (NPC bergerak)
     for (let i = 0; i < 4; i++) {
@@ -2171,11 +2171,11 @@ function castShot(idx: number, lt: number, t: number, cam: [number, number, numb
     const p = idlePose(gazePose("duduk", 0.15, face, 0.15, 0.24 - stopU * 0.30), t, 5.1, 0.5);
     p.head = { turn: 0.15, tilt: 0.24 - stopU * 0.30 };
     p.lean = [rock * 2, -0.06 + rock];
-    const paperC: [number, number, number] = [0.12, 1.58 - stopU * 0.20, 1.52];
-    p.handR = handLocal([paperC[0] + 0.62, paperC[1] - 0.58, paperC[2]], pos, 0.58);
-    p.handL = handLocal([paperC[0] - 0.62, paperC[1] - 0.58, paperC[2]], pos, 0.58);
+    const paperC: [number, number, number] = [0.55, 1.22 - stopU * 0.14, 1.48];
+    p.handR = handLocal([paperC[0] + 0.50, paperC[1] - 0.42, paperC[2]], pos, 0.58);
+    p.handL = handLocal([paperC[0] - 0.50, paperC[1] - 0.42, paperC[2]], pos, 0.58);
     g.add(dchar({ style: "ibu", faceVar: "alisSedih", hat: "sanggulAbu", pos, scale: 0.58, pose: p, t, phase: 5.1 }, cam));
-    newspaperInHands(g, paperC, 0.15, 0.30 - stopU * 0.18, 1.05);
+    newspaperInHands(g, paperC, 0.15, 0.30 - stopU * 0.18, 0.82);
     // kursi goyang
     const chair = new THREE.Group();
     chair.add(box(1.25, 0.16, 1.1, MAT.woodDark, 0, 0.82, 0));
